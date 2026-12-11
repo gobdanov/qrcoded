@@ -10,10 +10,12 @@
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
     },
+
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": false,
+      "launchBrowser": true, // <-- Должно быть true, чтобы браузер открывался сам
+      "launchUrl": "swagger", // <-- Добавьте или исправьте эту строчку!
       "applicationUrl": "https://localhost:7156;http://localhost:5228",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
