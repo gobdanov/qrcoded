@@ -7,7 +7,9 @@
         public string Surname { get; set; }
         public string Lastname { get; set; }
         public DateTime DateOfBirth { get; set; }
+        public string Group { get; set; }
         public string Email { get; set; }
+        public string PasswordHash { get; set; }
         public bool HaveAccess { get; set; }
         public enum RoleEnum { Student, Staff, Teacher }
         public RoleEnum Role { get; set; }
