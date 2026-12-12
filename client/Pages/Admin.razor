@@ -1,0 +1,387 @@
+﻿@page "/admin"
+@layout AuthLayout
+@using QRCoder
+@inject NavigationManager Nav
+
+<PageTitle>Панель администратора — Контроль доступа</PageTitle>
+
+<div class="container py-3" style="max-width: 1100px;">
+    <div class="card shadow-sm border-0" style="border-radius: 12px;">
+        <div class="card-body p-4">
+
+            <!-- Верхняя панель -->
+            <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="img/logo.png" alt="Логотип" style="height: 28px; width: auto; display: block;" />
+                    <span class="fw-bold fs-5 lh-1" style="color: #00518F;">Панель администратора</span>
+                </div>
+
+                <button type="button" class="btn btn-sm text-corp-red fw-medium p-0 lh-1" @onclick="Logout">
+                    Выйти
+                </button>
+            </div>
+
+            <!-- Переключатель вкладок -->
+            <div class="d-flex gap-2 mb-4">
+                <button type="button"
+                        class="btn @(ActiveTab == "logs" ? "btn-corp-primary" : "btn-outline-secondary")"
+                        @onclick='() => ActiveTab = "logs"'>
+                    Логи проходов (@Logs.Count)
+                </button>
+                <button type="button"
+                        class="btn @(ActiveTab == "users" ? "btn-corp-primary" : "btn-outline-secondary")"
+                        @onclick='() => ActiveTab = "users"'>
+                    База данных пользователей (@Users.Count)
+                </button>
+            </div>
+
+            <!-- ВКЛАДКА 1: ПРОСМОТР ЛОГОВ -->
+            @if (ActiveTab == "logs")
+            {
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-md-5">
+                        <input type="text"
+                               @bind="LogSearchQuery"
+                               @bind:event="oninput"
+                               class="form-control form-control-sm"
+                               placeholder="Поиск по ФИО или группе..."
+                               style="border-color: #838382;" />
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <select @bind="LogStatusFilter" class="form-select form-select-sm" style="border-color: #838382;">
+                            <option value="all">Все статусы</option>
+                            <option value="allowed">Только разрешенные</option>
+                            <option value="denied">Только отказы</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle small">
+                        <thead style="background-color: #f4f6f9; color: #00518F;">
+                            <tr>
+                                <th>Дата и время</th>
+                                <th>ФИО пользователя</th>
+                                <th>Группа / Кафедра</th>
+                                <th>Статус</th>
+                                <th>Примечание</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var log in FilteredLogs)
+                            {
+                                <tr>
+                                    <td class="text-corp-gray">@log.Timestamp.ToString("dd.MM.yyyy HH:mm:ss")</td>
+                                    <td class="fw-semibold" style="color: #00518F;">@log.FullName</td>
+                                    <td>@log.GroupName</td>
+                                    <td>
+                                        @if (log.IsAllowed)
+                                        {
+                                            <span class="badge" style="background-color: #00518F;">Доступ разрешен</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge" style="background-color: #CB0000;">Отказ</span>
+                                        }
+                                    </td>
+                                    <td class="text-corp-gray">@log.Comment</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <!-- ВКЛАДКА 2: ИЗМЕНЕНИЕ ДАННЫХ БД И ПРОСМОТР QR -->
+            @if (ActiveTab == "users")
+            {
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <input type="text"
+                           @bind="UserSearchQuery"
+                           @bind:event="oninput"
+                           class="form-control form-control-sm"
+                           placeholder="Поиск пользователя..."
+                           style="max-width: 300px; border-color: #838382;" />
+
+                    <button type="button" class="btn btn-sm btn-corp-primary" @onclick="OpenAddUserModal">
+                        + Добавить запись
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle small">
+                        <thead style="background-color: #f4f6f9; color: #00518F;">
+                            <tr>
+                                <th>ID</th>
+                                <th>ФИО</th>
+                                <th>Роль</th>
+                                <th>Группа / Кафедра</th>
+                                <th>Дата рождения</th>
+                                <th>Логин</th>
+                                <th class="text-end">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var user in FilteredUsers)
+                            {
+                                <tr>
+                                    <td class="text-corp-gray">#@user.Id</td>
+                                    <td class="fw-semibold" style="color: #00518F;">@user.FullName</td>
+                                    <td>
+                                        <span class="badge" style="background-color: #838382;">@user.Role</span>
+                                    </td>
+                                    <td>@user.GroupName</td>
+                                    <td>@user.BirthDate.ToString("dd.MM.yyyy")</td>
+                                    <td class="text-corp-gray">@user.Login</td>
+                                    <td class="text-end">
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-primary"
+                                                    style="border-color: #00518F; color: #00518F;"
+                                                    @onclick="() => ShowUserQr(user)">
+                                                QR-код
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary"
+                                                    @onclick="() => OpenEditUserModal(user)">
+                                                Изменить
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger"
+                                                    style="border-color: #CB0000; color: #CB0000;"
+                                                    @onclick="() => DeleteUser(user)">
+                                                Удалить
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: ПРОСМОТР QR-КОДА ПОЛЬЗОВАТЕЛЯ -->
+@if (SelectedUserForQr != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 360px;">
+            <div class="modal-content border-0 shadow" style="border-radius: 12px;">
+                <div class="modal-header border-0 pb-0">
+                    <h6 class="modal-title fw-bold" style="color: #00518F;">QR-код пропуска</h6>
+                    <button type="button" class="btn-close" @onclick="() => SelectedUserForQr = null"></button>
+                </div>
+                <div class="modal-body text-center p-4">
+                    <p class="fw-semibold mb-1" style="color: #00518F;">@SelectedUserForQr.FullName</p>
+                    <p class="small text-corp-gray mb-3">@SelectedUserForQr.GroupName (ID: #@SelectedUserForQr.Id)</p>
+
+                    <div class="p-2 bg-white rounded-3 d-inline-block mb-3" style="border: 2px solid #00518F;">
+                        <img src="@SelectedUserQrBase64" alt="QR" style="width: 200px; height: 200px;" />
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="button" class="btn btn-corp-primary btn-sm py-2" @onclick="() => SelectedUserForQr = null">
+                            Закрыть
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ ЗАПИСИ БД -->
+@if (EditingUser != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow" style="border-radius: 12px;">
+                <div class="modal-header border-bottom">
+                    <h6 class="modal-title fw-bold" style="color: #00518F;">
+                        @(IsNewUser ? "Новая запись в БД" : "Редактирование данных")
+                    </h6>
+                    <button type="button" class="btn-close" @onclick="() => EditingUser = null"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold" style="color: #00518F;">ФИО</label>
+                        <input type="text" @bind="EditingUser.FullName" class="form-control form-control-sm" style="border-color: #838382;" />
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" style="color: #00518F;">Роль</label>
+                            <select @bind="EditingUser.Role" class="form-select form-select-sm" style="border-color: #838382;">
+                                <option value="Студент">Студент</option>
+                                <option value="Преподаватель">Преподаватель</option>
+                                <option value="Охрана">Охрана</option>
+                                <option value="Администратор">Администратор</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" style="color: #00518F;">Группа / Кафедра</label>
+                            <input type="text" @bind="EditingUser.GroupName" class="form-control form-control-sm" style="border-color: #838382;" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" style="color: #00518F;">Дата рождения</label>
+                            <input type="date" @bind="EditingUser.BirthDate" class="form-control form-control-sm" style="border-color: #838382;" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold" style="color: #00518F;">Логин / Email</label>
+                            <input type="text" @bind="EditingUser.Login" class="form-control form-control-sm" style="border-color: #838382;" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="() => EditingUser = null">
+                        Отмена
+                    </button>
+                    <button type="button" class="btn btn-sm btn-corp-primary px-3" @onclick="SaveUser">
+                        Сохранить в БД
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string ActiveTab = "logs";
+
+    // Фильтры логов
+    private string LogSearchQuery = string.Empty;
+    private string LogStatusFilter = "all";
+
+    // Поиск пользователей
+    private string UserSearchQuery = string.Empty;
+
+    // Модалка QR
+    private AdminUserModel? SelectedUserForQr;
+    private string? SelectedUserQrBase64;
+
+    // Модалка редактирования БД
+    private AdminUserModel? EditingUser;
+    private bool IsNewUser = false;
+
+    // Тестовые данные логов
+    private List<AccessLogModel> Logs = new()
+    {
+        new() { Timestamp = DateTime.Now.AddMinutes(-5), FullName = "Иванов Иван Иванович", GroupName = "ИС-21", IsAllowed = true, Comment = "Вход разрешен" },
+        new() { Timestamp = DateTime.Now.AddMinutes(-18), FullName = "Петрова Анна Сергеевна", GroupName = "Кафедра ИТ", IsAllowed = true, Comment = "Вход разрешен" },
+        new() { Timestamp = DateTime.Now.AddHours(-1), FullName = "Сидоров Алексей Павлович", GroupName = "ПИ-22", IsAllowed = false, Comment = "Срок действия QR-кода истек" }
+    };
+
+    // Тестовые данные пользователей БД
+    private List<AdminUserModel> Users = new()
+    {
+        new() { Id = 101, FullName = "Иванов Иван Иванович", Role = "Студент", GroupName = "ИС-21", BirthDate = new DateTime(2004, 5, 14), Login = "ivanov@edu.ru" },
+        new() { Id = 102, FullName = "Петрова Анна Сергеевна", Role = "Преподаватель", GroupName = "Кафедра ИТ", BirthDate = new DateTime(1988, 11, 2), Login = "petrova@edu.ru" },
+        new() { Id = 103, FullName = "Сидоров Алексей Павлович", Role = "Студент", GroupName = "ПИ-22", BirthDate = new DateTime(2005, 2, 20), Login = "sidorov@edu.ru" }
+    };
+
+    private IEnumerable<AccessLogModel> FilteredLogs => Logs
+        .Where(l => string.IsNullOrWhiteSpace(LogSearchQuery) ||
+                    l.FullName.Contains(LogSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+                    l.GroupName.Contains(LogSearchQuery, StringComparison.OrdinalIgnoreCase))
+        .Where(l => LogStatusFilter == "all" ||
+                    (LogStatusFilter == "allowed" && l.IsAllowed) ||
+                    (LogStatusFilter == "denied" && !l.IsAllowed));
+
+    private IEnumerable<AdminUserModel> FilteredUsers => Users
+        .Where(u => string.IsNullOrWhiteSpace(UserSearchQuery) ||
+                    u.FullName.Contains(UserSearchQuery, StringComparison.OrdinalIgnoreCase) ||
+                    u.GroupName.Contains(UserSearchQuery, StringComparison.OrdinalIgnoreCase));
+
+    private void ShowUserQr(AdminUserModel user)
+    {
+        SelectedUserForQr = user;
+        string payload = $"USER:{user.Id}|ADMIN_VIEW|{DateTime.Now:yyyyMMddHHmmss}";
+
+        using var qrGenerator = new QRCodeGenerator();
+        using var qrCodeData = qrGenerator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.Q);
+        using var qrCode = new PngByteQRCode(qrCodeData);
+
+        byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
+        SelectedUserQrBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+    }
+
+    private void OpenAddUserModal()
+    {
+        IsNewUser = true;
+        EditingUser = new AdminUserModel
+        {
+            Id = Users.Any() ? Users.Max(u => u.Id) + 1 : 101,
+            BirthDate = new DateTime(2005, 1, 1)
+        };
+    }
+
+    private void OpenEditUserModal(AdminUserModel user)
+    {
+        IsNewUser = false;
+        EditingUser = new AdminUserModel
+        {
+            Id = user.Id,
+            FullName = user.FullName,
+            Role = user.Role,
+            GroupName = user.GroupName,
+            BirthDate = user.BirthDate,
+            Login = user.Login
+        };
+    }
+
+    private void SaveUser()
+    {
+        if (EditingUser == null || string.IsNullOrWhiteSpace(EditingUser.FullName)) return;
+
+        if (IsNewUser)
+        {
+            Users.Add(EditingUser);
+        }
+        else
+        {
+            var existing = Users.FirstOrDefault(u => u.Id == EditingUser.Id);
+            if (existing != null)
+            {
+                existing.FullName = EditingUser.FullName;
+                existing.Role = EditingUser.Role;
+                existing.GroupName = EditingUser.GroupName;
+                existing.BirthDate = EditingUser.BirthDate;
+                existing.Login = EditingUser.Login;
+            }
+        }
+        EditingUser = null;
+    }
+
+    private void DeleteUser(AdminUserModel user)
+    {
+        Users.Remove(user);
+    }
+
+    private void Logout()
+    {
+        Nav.NavigateTo("/login");
+    }
+
+    public class AccessLogModel
+    {
+        public DateTime Timestamp { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string GroupName { get; set; } = string.Empty;
+        public bool IsAllowed { get; set; }
+        public string Comment { get; set; } = string.Empty;
+    }
+
+    public class AdminUserModel
+    {
+        public int Id { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Role { get; set; } = "Студент";
+        public string GroupName { get; set; } = string.Empty;
+        public DateTime BirthDate { get; set; }
+        public string Login { get; set; } = string.Empty;
+    }
+}
