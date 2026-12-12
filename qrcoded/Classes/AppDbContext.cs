@@ -15,7 +15,6 @@ namespace qrcoded.Classes
         {
             if (!optionsBuilder.IsConfigured)
             {
-
                 optionsBuilder.UseMySql(
                     connectionString,
                     ServerVersion.AutoDetect(connectionString)
