@@ -1,0 +1,221 @@
+﻿@page "/scanner"
+@layout AuthLayout
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>Сканер пропусков — Контроль доступа</PageTitle>
+
+<div class="container py-3" style="max-width: 960px;">
+    <div class="card shadow-sm border-0" style="border-radius: 12px;">
+        <div class="card-body p-4">
+
+            <!-- Верхняя панель -->
+            <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="img/logo.png" alt="Логотип" style="height: 28px; width: auto; display: block;" />
+                    <span class="fw-bold fs-5 lh-1" style="color: #00518F;">Пост охраны: сканер QR</span>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="SimulateScan">
+                        Тест без камеры
+                    </button>
+                    <button type="button" class="btn btn-sm text-corp-red fw-medium p-0 lh-1" @onclick="Logout">
+                        Выйти
+                    </button>
+                </div>
+            </div>
+
+            <div class="row g-4 align-items-start">
+                <!-- Левая колонка: Камера с плашкой -->
+                <div class="col-12 col-md-6">
+                    <div class="p-3 rounded-3 text-center" style="background-color: #f8f9fa; border: 1px solid #dee2e6;">
+                        <p class="small fw-semibold mb-2" style="color: #00518F;">
+                            Наведите QR-код в рамку на экране
+                        </p>
+
+                        @if (!string.IsNullOrEmpty(CameraError))
+                        {
+                            <div class="alert py-2 px-3 small text-white text-start" style="background-color: #CB0000; border-radius: 8px;">
+                                @CameraError
+                            </div>
+                        }
+
+                        <!-- Контейнер видеопотока -->
+                        <div id="qr-reader" style="width: 100%; min-height: 280px; border-radius: 8px; overflow: hidden; background-color: #000;"></div>
+
+                        <div class="mt-2 small text-corp-gray">
+                            Статус сканера:
+                            <span class="fw-semibold" style="color: @(IsPaused ? "#CB0000" : "#00518F")">
+                                @(IsPaused ? "Обработка пропуска..." : "Готов к сканированию")
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Карточка с основной инфой из БД -->
+                <div class="col-12 col-md-6">
+                    @if (LastScan == null)
+                    {
+                        <div class="h-100 d-flex flex-column align-items-center justify-content-center text-center p-5 rounded-3"
+                             style="border: 2px dashed #838382; min-height: 340px;">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#838382" stroke-width="1.5" class="mb-3">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                            </svg>
+                            <h6 class="fw-semibold" style="color: #00518F;">Ожидание пропуска</h6>
+                            <p class="small text-corp-gray mb-0">
+                                После считывания QR-кода здесь появится фотография и данные владельца
+                            </p>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Карточка результата сканирования -->
+                        <div class="card border-2 shadow-sm"
+                             style="border-color: @(LastScan.IsAllowed ? "#00518F" : "#CB0000"); border-radius: 10px; overflow: hidden;">
+                            
+                            <!-- Плашка статуса допуска -->
+                            <div class="py-2 px-3 text-white text-center fw-bold"
+                                 style="background-color: @(LastScan.IsAllowed ? "#00518F" : "#CB0000"); letter-spacing: 0.5px;">
+                                @(LastScan.IsAllowed ? "ДОСТУП РАЗРЕШЕН" : "ДОСТУП ЗАПРЕЩЕН")
+                            </div>
+
+                            <div class="card-body p-4">
+                                <div class="d-flex flex-column flex-sm-row align-items-center gap-3 mb-3">
+                                    <!-- Фото пользователя -->
+                                    <img src="@LastScan.PhotoUrl"
+                                         alt="Фото пользователя"
+                                         style="width: 110px; height: 130px; object-fit: cover; border-radius: 8px; border: 2px solid #838382;" />
+
+                                    <div class="text-center text-sm-start">
+                                        <span class="badge mb-2" style="background-color: #838382;">@LastScan.RoleName</span>
+                                        <h5 class="fw-bold mb-1" style="color: #00518F;">@LastScan.FullName</h5>
+                                        <p class="small text-corp-gray mb-0">Время прохода: @LastScan.ScanTime.ToString("HH:mm:ss")</p>
+                                    </div>
+                                </div>
+
+                                <!-- Основная информация из таблицы БД -->
+                                <div class="border-top pt-3 mt-2">
+                                    <div class="row mb-2">
+                                        <div class="col-5 small text-corp-gray">Группа / Кафедра:</div>
+                                        <div class="col-7 small fw-semibold" style="color: #00518F;">@LastScan.GroupName</div>
+                                    </div>
+                                    <div class="row mb-2">
+                                        <div class="col-5 small text-corp-gray">Дата рождения:</div>
+                                        <div class="col-7 small fw-semibold">@LastScan.BirthDate.ToString("dd.MM.yyyy")</div>
+                                    </div>
+                                    <div class="row mb-2">
+                                        <div class="col-5 small text-corp-gray">ID в системе:</div>
+                                        <div class="col-7 small fw-semibold">#@LastScan.UserId</div>
+                                    </div>
+                                    @if (!string.IsNullOrEmpty(LastScan.Comment))
+                                    {
+                                        <div class="row">
+                                            <div class="col-5 small text-corp-gray">Примечание:</div>
+                                            <div class="col-7 small fw-semibold text-corp-red">@LastScan.Comment</div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@code {
+    private DotNetObjectReference<Scanner>? objRef;
+    private string? CameraError;
+    private bool IsPaused = false;
+    private ScanResultViewModel? LastScan;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            objRef = DotNetObjectReference.Create(this);
+            CameraError = await JS.InvokeAsync<string?>("startQrScanner", "qr-reader", objRef);
+            StateHasChanged();
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnQrScanned(string qrText)
+    {
+        // Защита от повторного срабатывания на один и тот же кадр
+        if (IsPaused) return;
+
+        IsPaused = true;
+        StateHasChanged();
+
+        // Здесь позже будет реальный запрос к API напарника: POST /api/qr/scan
+        await ProcessQrCode(qrText);
+
+        // Пауза 3 секунды перед следующим сканированием
+        await Task.Delay(3000);
+        IsPaused = false;
+        StateHasChanged();
+    }
+
+    private async Task SimulateScan()
+    {
+        await OnQrScanned("USER:101|TEST");
+    }
+
+    private Task ProcessQrCode(string qrText)
+    {
+        // Тестовые данные из БД для демонстрации
+        bool isValid = qrText.StartsWith("USER:");
+
+        LastScan = new ScanResultViewModel
+        {
+            IsAllowed = isValid,
+            UserId = 101,
+            FullName = isValid ? "Иванов Иван Иванович" : "Неизвестный пропуск",
+            RoleName = isValid ? "Студент" : "Ошибка",
+            GroupName = isValid ? "ИС-21" : "—",
+            BirthDate = new DateTime(2004, 5, 14),
+            PhotoUrl = "https://ui-avatars.com",
+            ScanTime = DateTime.Now,
+            Comment = isValid ? "" : "QR-код недействителен или устарел"
+        };
+
+        return Task.CompletedTask;
+    }
+
+    private async Task Logout()
+    {
+        await JS.InvokeVoidAsync("stopQrScanner");
+        Nav.NavigateTo("/login");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("stopQrScanner");
+        }
+        catch { }
+        objRef?.Dispose();
+    }
+
+    public class ScanResultViewModel
+    {
+        public bool IsAllowed { get; set; }
+        public int UserId { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string RoleName { get; set; } = string.Empty;
+        public string GroupName { get; set; } = string.Empty;
+        public DateTime BirthDate { get; set; }
+        public string PhotoUrl { get; set; } = string.Empty;
+        public DateTime ScanTime { get; set; }
+        public string Comment { get; set; } = string.Empty;
+    }
+}

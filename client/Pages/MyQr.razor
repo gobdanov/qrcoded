@@ -1,0 +1,117 @@
+﻿@page "/my-qr"
+@layout AuthLayout
+@using QRCoder
+@inject NavigationManager Nav
+
+<PageTitle>Мой пропуск — Контроль доступа</PageTitle>
+
+<div class="card shadow-sm border-0" style="width: 100%; max-width: 420px; border-radius: 12px;">
+    <div class="card-body p-4 p-sm-5 text-center">
+
+        <!-- Шапка карточки: заголовок и выход -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex align-items-center gap-2">
+                <img src="img/logo.png" alt="Логотип" style="height: 28px; width: auto; display: block;" />
+                <span class="fw-bold lh-1" style="color: #00518F;">Электронный пропуск</span>
+            </div>
+
+            <button type="button" class="btn btn-sm text-corp-red fw-medium p-0 lh-1" @onclick="Logout">
+                Выйти
+            </button>
+        </div>
+
+        <!-- Информация о владельце пропуска -->
+        <div class="mb-3">
+            <h5 class="fw-bold mb-1" style="color: #00518F;">@UserFullName</h5>
+            <span class="badge rounded-pill px-3 py-1" style="background-color: rgba(131, 131, 130, 0.15); color: #838382;">
+                @UserGroup
+            </span>
+        </div>
+
+        <!-- Контейнер с QR-кодом -->
+        <div class="my-4 p-3 bg-white rounded-3 d-inline-block" style="border: 2px solid #00518F;">
+            @if (!string.IsNullOrEmpty(QrImageBase64))
+            {
+                <img src="@QrImageBase64" alt="QR-код пропуска" style="width: 220px; height: 220px; display: block;" />
+            }
+            else
+            {
+                <div class="d-flex align-items-center justify-content-center" style="width: 220px; height: 220px;">
+                    <div class="spinner-border" style="color: #00518F;" role="status"></div>
+                </div>
+            }
+        </div>
+
+        <!-- Время последнего обновления -->
+        <p class="small text-corp-gray mb-4">
+            Код сформирован: <strong style="color: #00518F;">@LastUpdated.ToString("HH:mm:ss")</strong><br />
+            <span style="font-size: 0.78rem;">Покажите QR-код сканеру на входе</span>
+        </p>
+
+        <!-- Кнопка Обновить -->
+        <div class="d-grid">
+            <button type="button" class="btn btn-corp-primary py-2 d-flex align-items-center justify-content-center gap-2"
+                    @onclick="RefreshQrCode" disabled="@IsRefreshing">
+                @if (IsRefreshing)
+                {
+                    <span class="spinner-border spinner-border-sm"></span>
+                    <span>Обновление...</span>
+                }
+                else
+                {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span>Обновить код</span>
+                }
+            </button>
+        </div>
+
+    </div>
+</div>
+
+@code {
+    private string UserFullName = "Иванов Иван Иванович";
+    private string UserGroup = "Группа ИС-21";
+    private string? QrImageBase64;
+    private DateTime LastUpdated;
+    private bool IsRefreshing = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await GenerateQrAsync();
+    }
+
+    private async Task RefreshQrCode()
+    {
+        IsRefreshing = true;
+        await Task.Delay(300); // Небольшая задержка для плавности и имитации запроса к API
+        await GenerateQrAsync();
+        IsRefreshing = false;
+    }
+
+    private Task GenerateQrAsync()
+    {
+        LastUpdated = DateTime.Now;
+
+        // Временная строка токена (позже будем получать ее от API напарника)
+        string tokenPayload = $"USER:101|TIME:{LastUpdated:yyyyMMddHHmmss}|NONCE:{Guid.NewGuid().ToString("N")[..6]}";
+
+        using var qrGenerator = new QRCodeGenerator();
+        using var qrCodeData = qrGenerator.CreateQrCode(tokenPayload, QRCodeGenerator.ECCLevel.Q);
+        using var qrCode = new PngByteQRCode(qrCodeData);
+
+        // Генерируем PNG-картинку в фирменном темно-синем цвете (#00518F) на белом фоне
+        byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
+        QrImageBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+
+        return Task.CompletedTask;
+    }
+
+    private void Logout()
+    {
+        Nav.NavigateTo("/login");
+    }
+}

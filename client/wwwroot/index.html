@@ -27,6 +27,50 @@
         <span class="dismiss">🗙</span>
     </div>
     <script src="_framework/blazor.webassembly.js"></script>
-</body>
+    <script src="https://unpkg.com"></script>
+    <script>
+        let html5QrCodeInstance = null;
 
+        window.startQrScanner = async (elementId, dotNetHelper) => {
+            try {
+                if (html5QrCodeInstance) {
+                    await window.stopQrScanner();
+                }
+
+                // Получаем список всех камер на ноутбуке и берем первую найденную
+                const devices = await Html5Qrcode.getCameras();
+                if (!devices || devices.length === 0) {
+                    return "На устройстве не найдена веб-камера.";
+                }
+
+                await html5QrCodeInstance.start(
+                    devices[0].id, // Берем первую доступную камеру ноутбука
+                    {
+                        fps: 10,
+                        qrbox: { width: 240, height: 240 }
+                    },
+                    (decodedText) => {
+                        dotNetHelper.invokeMethodAsync('OnQrScanned', decodedText);
+                    },
+                    (errorMessage) => { }
+                );
+                return null; // Ошибок нет
+            } catch (err) {
+                return "Не удалось запустить камеру. Проверьте разрешения браузера или наличие камеры.";
+            }
+        };
+
+        window.stopQrScanner = async () => {
+            if (html5QrCodeInstance) {
+                try {
+                    if (html5QrCodeInstance.isScanning) {
+                        await html5QrCodeInstance.stop();
+                    }
+                    html5QrCodeInstance.clear();
+                } catch (e) { }
+                html5QrCodeInstance = null;
+            }
+        };
+    </script>
+</body>
 </html>
