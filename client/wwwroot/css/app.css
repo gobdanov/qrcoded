@@ -1,0 +1,29 @@
+:root {
+    --corp-gray: #838382;
+    --corp-red: #CB0000;
+    --corp-blue: #00518F;
+    --corp-blue-hover: #003d6b;
+    --corp-red-hover: #a30000;
+}
+
+.btn-corp-primary {
+    background-color: var(--corp-blue);
+    border-color: var(--corp-blue);
+    color: #ffffff;
+    font-weight: 500;
+    transition: background-color 0.2s;
+}
+
+    .btn-corp-primary:hover {
+        background-color: var(--corp-blue-hover);
+        border-color: var(--corp-blue-hover);
+        color: #ffffff;
+    }
+
+.text-corp-red {
+    color: var(--corp-red) !important;
+}
+
+.text-corp-gray {
+    color: var(--corp-gray) !important;
+}
