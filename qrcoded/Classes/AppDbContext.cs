@@ -23,6 +23,24 @@ namespace qrcoded.Classes
             }
         }
 
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<AccessToCabinet>().
+                HasOne<Cabinet>()
+                .WithMany()
+                .HasForeignKey(x=>x.IdCabinet);
+
+            modelBuilder.Entity<AccessToCabinet>().
+                HasOne<Users>()
+                .WithMany()
+                .HasForeignKey(x => x.IdUser);
+
+            modelBuilder.Entity<Log>().
+                HasOne<Users>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId);
+        }
+
         public DbSet<AccessToCabinet> AccessToCabinet { get; set; }
         public DbSet<Cabinet> Cabinet { get; set; }
         public DbSet<Log> Log { get; set; }
