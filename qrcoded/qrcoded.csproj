@@ -8,6 +8,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Models\DTO\**" />
+    <Compile Remove="Models\OtherAPIs\**" />
+    <Content Remove="Models\DTO\**" />
+    <Content Remove="Models\OtherAPIs\**" />
+    <EmbeddedResource Remove="Models\DTO\**" />
+    <EmbeddedResource Remove="Models\OtherAPIs\**" />
+    <None Remove="Models\DTO\**" />
+    <None Remove="Models\OtherAPIs\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.0">
