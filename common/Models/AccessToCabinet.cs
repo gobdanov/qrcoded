@@ -1,4 +1,4 @@
-﻿namespace qrcoded.Models
+﻿namespace common.Models
 {
     public class AccessToCabinet
     {

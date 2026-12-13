@@ -1,4 +1,6 @@
-﻿namespace qrcoded.Models
+﻿using System;
+
+namespace common.Models
 {
     public class Log
     {
