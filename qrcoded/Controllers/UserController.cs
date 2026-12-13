@@ -12,6 +12,7 @@ namespace qrcoded.Controllers
     public class UserController : ControllerBase
     {
         public AppDbContext _appDb = new AppDbContext();
+
         /// <summary>
         /// Авторизация пользователя по email и паролю.
         /// </summary>
@@ -31,7 +32,7 @@ namespace qrcoded.Controllers
 
                 if (user == null)
                 {
-                    return NotFound();
+                    return Unauthorized();
                 }
 
                 return Ok(new { id = user.Id, secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage) });
@@ -42,7 +43,11 @@ namespace qrcoded.Controllers
             }
         }
 
-        //метод должен быть выполнен на устройстве 
+        /// <summary>
+        /// Метод, имитирующий генерацию токена на устройстве.
+        /// </summary>
+        /// <returns>Токен, действующий 15 секунд.</returns>
+        /// <response code="200">Токен сгенерирован.</response>
         [HttpPost]
         [Route("GenerateToken")]
         public ActionResult GenerateToken([FromBody] UserCreateTokenDTO userCreateTokenDTO)
@@ -59,18 +64,27 @@ namespace qrcoded.Controllers
             return Ok(new { token = token });
         }
 
+
+        /// <summary>
+        /// Метод, подтверждающий токен.
+        /// </summary>
+        /// <returns>Решение о том, валиден ли токен и сообщение.</returns>
+        /// <response code="200">Токен подтвержден.</response>
+        /// <response code="401">Токен не подтвержден.</response>
+        /// <response code="404">Пользователь не найден.</response>
+        /// <response code="200">Токен подтвержден.</response>
         [HttpPost]
         [Route("ValidateToken")]
-        public ActionResult ValidateToken(string token)
+        public ActionResult ValidateToken([FromBody] TokenRequestDTO tokenRequestDTO)
         {
             try
             {
-                if (string.IsNullOrEmpty(token))
+                if (string.IsNullOrEmpty(tokenRequestDTO.Token))
                 {
                     throw new FormatException("токен не может быть пустым");
                 }
 
-                string[] parts = token.Split(':');
+                string[] parts = tokenRequestDTO.Token.Split(':');
 
                 if (parts.Length != 3)
                 {
@@ -86,7 +100,7 @@ namespace qrcoded.Controllers
 
                 long secondsOnServer = new DateTimeOffset(now.ToUniversalTime()).ToUnixTimeSeconds();
 
-                if (secondsOnServer - seconds > 15) 
+                if (secondsOnServer - seconds > 15)
                 {
                     throw new TimeoutException();
                 }
@@ -94,32 +108,55 @@ namespace qrcoded.Controllers
                 //находим пользователя по айди из токена
                 Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
 
-                if(user == null)
+                if (user == null)
                 {
-                    throw new NullReferenceException($"пользователя с id={id} не существует");
+                    throw new NullReferenceException();
                 }
 
                 //генерируем секретный ключ, который должен быть у пользователя на устройстве
                 string secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage);
 
                 //какая подпись будет у пользвателя внатуре
-                string trueSignature = SHA256.ComputeSHA256forSignature(id.ToString()+":" + seconds.ToString() + ":" + secretKey);
+                string trueSignature = SHA256.ComputeSHA256forSignature(id.ToString() + ":" + seconds.ToString() + ":" + secretKey);
 
-                return Ok(new
+                string server_generated_token = id + ":" + seconds + ":" + trueSignature;
+
+                if (tokenRequestDTO.Token == server_generated_token)
                 {
-                    user_token = token,
-                    server_generated_token = id + ":" + seconds + ":" + trueSignature
-                });
-
-
+                    return Ok(new 
+                    {
+                        response = true,
+                        detail = "Токен успешно подтвержден"
+                    });
+                }
+                else
+                {
+                    return Problem(
+                    title: "Пользователь не был авторизован",
+                    detail: "Токен не был подтвержден",
+                    statusCode: 401);
+                }
             }
             catch (FormatException ex)
             {
-                return BadRequest("неправильный формат токена");
+                return Problem(
+                    title: "Токен имеет неверный формат",
+                    detail: "Токен, отправленный пользователем, имеет неверный формат. формат: <id пользователя>:<кол-во сек с 1979>:<соль>",
+                    statusCode: 404);
             }
             catch (TimeoutException ex)
             {
-                return BadRequest("прошло больше 15 секунд. обновите токен");
+                return Problem(
+                    title:"Время действия токена вышло",
+                    detail: "Время, с того момента, когда токен был создан превысило 15 секунд",
+                    statusCode: 422);
+            }
+            catch (NullReferenceException ex)
+            {
+                return Problem(
+                    title: "Пользователь не найден",
+                    detail: "Пользователь с айди, указанным в токене, не найден",
+                    statusCode: 404);
             }
         }
     }

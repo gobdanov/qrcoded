@@ -20,4 +20,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="8.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Models\OtherAPIs\Staff\" />
+    <Folder Include="Models\OtherAPIs\Teachers\" />
+  </ItemGroup>
+
 </Project>
