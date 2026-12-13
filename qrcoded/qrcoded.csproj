@@ -9,13 +9,9 @@
 
   <ItemGroup>
     <Compile Remove="Models\DTO\**" />
-    <Compile Remove="Models\OtherAPIs\**" />
     <Content Remove="Models\DTO\**" />
-    <Content Remove="Models\OtherAPIs\**" />
     <EmbeddedResource Remove="Models\DTO\**" />
-    <EmbeddedResource Remove="Models\OtherAPIs\**" />
     <None Remove="Models\DTO\**" />
-    <None Remove="Models\OtherAPIs\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,11 +25,6 @@
     <PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="8.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="8.0.0" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="8.0.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Models\OtherAPIs\Staff\" />
-    <Folder Include="Models\OtherAPIs\Teachers\" />
   </ItemGroup>
 
 </Project>
