@@ -43,13 +43,16 @@
   <ItemGroup>
     <Compile Include="Models\AccessToCabinet.cs" />
     <Compile Include="Models\Cabinet.cs" />
+    <Compile Include="Models\DTO\TokenRequestDTO.cs" />
+    <Compile Include="Models\DTO\UserCreateTokenDTO.cs" />
+    <Compile Include="Models\DTO\UserLoginDTO.cs" />
+    <Compile Include="Models\DTO\ValidateTokenResponseDTO.cs" />
     <Compile Include="Models\Log.cs" />
+    <Compile Include="Models\OtherAPIs\Applicants\Applicants.cs" />
+    <Compile Include="Models\OtherAPIs\Applicants\Users.cs" />
     <Compile Include="Models\Users.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Models\DTO\" />
-    <Folder Include="Models\OtherAPIs\" />
-  </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>
