@@ -1,8 +1,8 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using qrcoded.Classes;
-using qrcoded.Models;
-using qrcoded.Models.DTO;
+using common.Models;
+using common.Models.DTO;
 using System.Security.Cryptography.X509Certificates;
 
 namespace qrcoded.Controllers
@@ -11,7 +11,7 @@ namespace qrcoded.Controllers
     [ApiController]
     public class UserController : ControllerBase
     {
-        public AppDbContext _appDb = new AppDbContext();
+        private AppDbContext _appDb = new AppDbContext();
 
         /// <summary>
         /// Авторизация пользователя по email и паролю.
