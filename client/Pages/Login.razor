@@ -1,6 +1,9 @@
 ﻿@page "/"
 @page "/login"
 @layout AuthLayout
+@using System.Net.Http.Json
+@inject HttpClient Http
+@inject AuthSessionService Session
 @inject NavigationManager Nav
 
 <PageTitle>Авторизация — Контроль доступа</PageTitle>
@@ -88,25 +91,54 @@
         }
 
         IsLoading = true;
-        await Task.Delay(500);
 
-        if (Username == "admin" && Password == "1234")
+        try
         {
-            Nav.NavigateTo("/admin");
-        }
-        else if (Username == "guard" && Password == "1234")
-        {
-            Nav.NavigateTo("/scanner");
-        }
-        else if (Username == "student" && Password == "1234")
-        {
-            Nav.NavigateTo("/my-qr");
-        }
-        else
-        {
-            ErrorMessage = "Неверный логин или пароль";
-        }
+            // Отправляем UserLoginDTO (Email, Password)
+            var response = await Http.PostAsJsonAsync("api/User/Authorization", new
+            {
+                Email = Username,
+                Password = Password
+            });
 
-        IsLoading = false;
+            if (response.IsSuccessStatusCode)
+            {
+                var authData = await response.Content.ReadFromJsonAsync<AuthResponse>();
+                if (authData != null)
+                {
+                    await Session.SaveSessionAsync(authData.Id, authData.SecretKey);
+
+                    // Пока API не возвращает роль пользователя, можно маршрутизировать по email или по умолчанию на /my-qr
+                    if (Username.Contains("admin", StringComparison.OrdinalIgnoreCase))
+                        Nav.NavigateTo("/admin");
+                    else if (Username.Contains("guard", StringComparison.OrdinalIgnoreCase))
+                        Nav.NavigateTo("/scanner");
+                    else
+                        Nav.NavigateTo("/my-qr");
+                }
+            }
+            else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                ErrorMessage = "Неверный email или пароль";
+            }
+            else
+            {
+                ErrorMessage = $"Ошибка сервера: {(int)response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Не удалось подключиться к серверу: {ex.Message}";
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private class AuthResponse
+    {
+        public int Id { get; set; }
+        public string SecretKey { get; set; } = string.Empty;
     }
 }

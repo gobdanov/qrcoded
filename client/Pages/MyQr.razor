@@ -1,6 +1,10 @@
 ﻿@page "/my-qr"
 @layout AuthLayout
 @using QRCoder
+@using System.Net.Http.Json
+@implements IDisposable
+@inject HttpClient Http
+@inject AuthSessionService Session
 @inject NavigationManager Nav
 
 <PageTitle>Мой пропуск — Контроль доступа</PageTitle>
@@ -73,45 +77,96 @@
 </div>
 
 @code {
-    private string UserFullName = "Иванов Иван Иванович";
-    private string UserGroup = "Группа ИС-21";
+    private string UserFullName = "Пользователь системы";
+    private string UserGroup = "Электронный пропуск";
     private string? QrImageBase64;
     private DateTime LastUpdated;
     private bool IsRefreshing = false;
+    private PeriodicTimer? _timer;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        await GenerateQrAsync();
+        if (firstRender)
+        {
+            await GenerateQrAsync();
+            StateHasChanged();
+
+            // Автообновление QR-кода каждые 12 секунд (так как токен действует 15 сек)
+            _timer = new PeriodicTimer(TimeSpan.FromSeconds(12));
+            _ = RunAutoRefreshAsync();
+        }
+    }
+
+    private async Task RunAutoRefreshAsync()
+    {
+        while (_timer != null && await _timer.WaitForNextTickAsync())
+        {
+            await GenerateQrAsync();
+            await InvokeAsync(StateHasChanged);
+        }
     }
 
     private async Task RefreshQrCode()
     {
         IsRefreshing = true;
-        await Task.Delay(300); // Небольшая задержка для плавности и имитации запроса к API
         await GenerateQrAsync();
         IsRefreshing = false;
     }
 
-    private Task GenerateQrAsync()
+    private async Task GenerateQrAsync()
     {
-        LastUpdated = DateTime.Now;
+        var (userId, secretKey) = await Session.GetSessionAsync();
+        if (userId == null || string.IsNullOrEmpty(secretKey))
+        {
+            Nav.NavigateTo("/login");
+            return;
+        }
 
-        // Временная строка токена (позже будем получать ее от API напарника)
-        string tokenPayload = $"USER:101|TIME:{LastUpdated:yyyyMMddHHmmss}|NONCE:{Guid.NewGuid().ToString("N")[..6]}";
+        UserFullName = $"Пользователь #{userId}";
 
-        using var qrGenerator = new QRCodeGenerator();
-        using var qrCodeData = qrGenerator.CreateQrCode(tokenPayload, QRCodeGenerator.ECCLevel.Q);
-        using var qrCode = new PngByteQRCode(qrCodeData);
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/User/GenerateToken", new
+            {
+                UserId = userId.Value,
+                SecretKey = secretKey
+            });
 
-        // Генерируем PNG-картинку в фирменном темно-синем цвете (#00518F) на белом фоне
-        byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
-        QrImageBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadFromJsonAsync<TokenResponse>();
+                if (!string.IsNullOrEmpty(result?.Token))
+                {
+                    LastUpdated = DateTime.Now;
 
-        return Task.CompletedTask;
+                    using var qrGenerator = new QRCodeGenerator();
+                    using var qrCodeData = qrGenerator.CreateQrCode(result.Token, QRCodeGenerator.ECCLevel.Q);
+                    using var qrCode = new PngByteQRCode(qrCodeData);
+
+                    byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
+                    QrImageBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+                }
+            }
+        }
+        catch
+        {
+            // Обработка ошибки сети
+        }
     }
 
-    private void Logout()
+    private async Task Logout()
     {
+        await Session.ClearSessionAsync();
         Nav.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+
+    private class TokenResponse
+    {
+        public string Token { get; set; } = string.Empty;
     }
 }

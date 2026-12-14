@@ -3,6 +3,8 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject NavigationManager Nav
+@using System.Net.Http.Json
+@inject HttpClient Http
 
 <PageTitle>Сканер пропусков — Контроль доступа</PageTitle>
 
@@ -169,26 +171,81 @@
         await OnQrScanned("USER:101|TEST");
     }
 
-    private Task ProcessQrCode(string qrText)
+    private async Task ProcessQrCode(string qrText)
     {
-        // Тестовые данные из БД для демонстрации
-        bool isValid = qrText.StartsWith("USER:");
+        // Извлекаем ID пользователя из первой части токена (формат: id:seconds:signature)
+        int parsedUserId = 0;
+        var parts = qrText.Split(':');
+        if (parts.Length > 0) int.TryParse(parts[0], out parsedUserId);
 
-        LastScan = new ScanResultViewModel
+        try
         {
-            IsAllowed = isValid,
-            UserId = 101,
-            FullName = isValid ? "Иванов Иван Иванович" : "Неизвестный пропуск",
-            RoleName = isValid ? "Студент" : "Ошибка",
-            GroupName = isValid ? "ИС-21" : "—",
-            BirthDate = new DateTime(2004, 5, 14),
-            PhotoUrl = "https://ui-avatars.com",
-            ScanTime = DateTime.Now,
-            Comment = isValid ? "" : "QR-код недействителен или устарел"
-        };
+            var response = await Http.PostAsJsonAsync("api/User/ValidateToken", new
+            {
+                Token = qrText
+            });
 
-        return Task.CompletedTask;
+            if (response.IsSuccessStatusCode)
+            {
+                var okResult = await response.Content.ReadFromJsonAsync<ValidateOkResponse>();
+                LastScan = new ScanResultViewModel
+                {
+                    IsAllowed = okResult?.Response ?? true,
+                    UserId = parsedUserId,
+                    FullName = $"Пользователь #{parsedUserId}",
+                    RoleName = "Подтверждено",
+                    GroupName = "Доступ по QR",
+                    BirthDate = DateTime.MinValue,
+                    PhotoUrl = $"https://ui-avatars.com+{parsedUserId}&background=00518F&color=fff",
+                    ScanTime = DateTime.Now,
+                    Comment = okResult?.Detail ?? "Токен подтвержден"
+                };
+            }
+            else
+            {
+                // Читаем ProblemDetails (title и detail), которые возвращает контроллер при 401, 404, 422
+                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>();
+                LastScan = new ScanResultViewModel
+                {
+                    IsAllowed = false,
+                    UserId = parsedUserId,
+                    FullName = parsedUserId > 0 ? $"Пользователь #{parsedUserId}" : "Неизвестный пропуск",
+                    RoleName = "Отказ",
+                    GroupName = "—",
+                    BirthDate = DateTime.MinValue,
+                    PhotoUrl = "https://ui-avatars.com",
+                    ScanTime = DateTime.Now,
+                    Comment = problem?.Detail ?? problem?.Title ?? "Токен недействителен"
+                };
+            }
+        }
+        catch (Exception ex)
+        {
+            LastScan = new ScanResultViewModel
+            {
+                IsAllowed = false,
+                FullName = "Ошибка связи с сервером",
+                RoleName = "Ошибка",
+                GroupName = "—",
+                PhotoUrl = "https://ui-avatars.com",
+                ScanTime = DateTime.Now,
+                Comment = ex.Message
+            };
+        }
     }
+
+    private class ValidateOkResponse
+    {
+        public bool Response { get; set; }
+        public string Detail { get; set; } = string.Empty;
+    }
+
+    private class ProblemDetailsResponse
+    {
+        public string? Title { get; set; }
+        public string? Detail { get; set; }
+    }
+
 
     private async Task Logout()
     {
