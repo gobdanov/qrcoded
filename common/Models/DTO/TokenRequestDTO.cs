@@ -8,6 +8,7 @@ namespace common.Models.DTO
 {
     public class TokenRequestDTO
     {
+        public string CabinetId { get; set; }
         public string Token { get; set; }
     }
 }
