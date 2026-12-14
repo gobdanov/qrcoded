@@ -18,6 +18,7 @@ namespace qrcoded.Controllers
         [Route("GetAllUsers")]
         public ActionResult GetAllUsers()
         {
+            //
             try
             {
                 List<common.Models.Users> listUsers = _appDb.Users.ToList();
