@@ -21,6 +21,7 @@
             <p class="small text-corp-gray mb-0">Контроль доступа по QR-коду</p>
         </div>
 
+        <!-- Сообщение об ошибке -->
         @if (!string.IsNullOrEmpty(ErrorMessage))
         {
             <div class="alert py-2 px-3 small text-white" style="background-color: #CB0000; border-radius: 8px;">
@@ -64,7 +65,7 @@
                 </button>
             </div>
 
-            <!-- Кнопка Забыли пароль под кнопкой Войти -->
+            <!-- Кнопка Забыли пароль -->
             <div class="text-center mt-3">
                 <a href="/forgot-password" class="small text-decoration-none text-corp-gray fw-medium">
                     Забыли пароль?
@@ -94,27 +95,29 @@
 
         try
         {
-            // Отправляем UserLoginDTO (Email, Password)
-            var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/Authorization", new
-            {
-                email = Username,
-                password = Password
-            });
+            var response = await Http.PostAsJsonAsync(
+                "https://localhost:7156/api/User/Authorization",
+                new { email = Username, password = Password });
 
             if (response.IsSuccessStatusCode)
             {
                 var authData = await response.Content.ReadFromJsonAsync<AuthResponse>();
                 if (authData != null)
                 {
-                    await Session.SaveSessionAsync(authData.Id, authData.SecretKey);
+                    await Session.SaveSessionAsync(authData.Id, authData.SecretKey, authData.Role, authData.FIO);
 
-                    // Пока API не возвращает роль пользователя, можно маршрутизировать по email или по умолчанию на /my-qr
-                    if (Username.Contains("admin", StringComparison.OrdinalIgnoreCase))
-                        Nav.NavigateTo("/admin");
-                    else if (Username.Contains("guard", StringComparison.OrdinalIgnoreCase))
-                        Nav.NavigateTo("/scanner");
-                    else
-                        Nav.NavigateTo("/my-qr");
+                    switch (authData.Role)
+                    {
+                        case 1: //1 — Админ
+                            Nav.NavigateTo("/admin");
+                            break;
+                        case 2: //2 — Охранник
+                            Nav.NavigateTo("/scanner");
+                            break;
+                        default: //Пользователь
+                            Nav.NavigateTo("/my-qr");
+                            break;
+                    }
                 }
             }
             else if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
@@ -134,11 +137,14 @@
         {
             IsLoading = false;
         }
+
     }
 
-    private class AuthResponse
+    public class AuthResponse
     {
         public int Id { get; set; }
         public string SecretKey { get; set; } = string.Empty;
+        public int Role { get; set; }
+        public string FIO { get; set; } = string.Empty;
     }
 }

@@ -35,7 +35,11 @@ namespace qrcoded.Controllers
                     return Unauthorized();
                 }
 
-                return Ok(new { id = user.Id, secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage) });
+                return Ok(new { 
+                    id = user.Id,
+                    secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage),
+                    role = user.SystemRole,
+                    FIO = user.Surname +" "+ user.Name + " " + user.Lastname});
             }
             catch(Exception ex)
             {
@@ -51,6 +55,8 @@ namespace qrcoded.Controllers
             {
                 NEW_user.PasswordHash = SHA256.ComputeSHA256forPassword(NEW_user.PasswordHash);
                 _appDb.Users.Add(NEW_user);
+                _appDb.SaveChanges();
+
                 return Ok(NEW_user);
             }
             catch (Exception ex)

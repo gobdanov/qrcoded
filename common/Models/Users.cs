@@ -15,7 +15,7 @@ namespace common.Models
         public bool HaveAccess { get; set; }
         public enum RoleEnum { Student, Staff, Teacher }
         public RoleEnum Role { get; set; }
-        public enum SystemRoleEnum { Admin, User }
+        public enum SystemRoleEnum { User, Admin, Scanner}
         public SystemRoleEnum SystemRole { get; set; }
         public bool IsDermitoryResident { get; set; }
         public bool InDermitory { get; set; }
