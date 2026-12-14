@@ -5,7 +5,7 @@ namespace qrcoded.Classes
 {
     public class AppDbContext : DbContext
     {
-        public string connectionString = "server=localhost;port=3306;database=qrcoded;uid=root;pwd=;";
+        public string connectionString = "server=127.0.1.16;port=3306;database=qrcoded;uid=root;pwd=;";
         public AppDbContext()
         {
             Database.EnsureCreated();
@@ -13,12 +13,19 @@ namespace qrcoded.Classes
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            if (!optionsBuilder.IsConfigured)
+            try
             {
-                optionsBuilder.UseMySql(
-                    connectionString,
-                    ServerVersion.AutoDetect(connectionString)
-                );
+                if (!optionsBuilder.IsConfigured)
+                {
+                    optionsBuilder.UseMySql(
+                        connectionString,
+                        ServerVersion.AutoDetect(connectionString)
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("не удалось подключиться к бд");
             }
         }
 

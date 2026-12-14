@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using qrcoded.Classes;
-using common;
-using common.Models.DTO;
 using common.Models;
+using common.Models.DTO;
+using System.Security.Cryptography.X509Certificates;
 
 namespace qrcoded.Controllers
 {
@@ -10,7 +11,7 @@ namespace qrcoded.Controllers
     [ApiController]
     public class UserController : ControllerBase
     {
-        public AppDbContext _appDb = new AppDbContext();
+        private AppDbContext _appDb = new AppDbContext();
 
         /// <summary>
         /// Авторизация пользователя по email и паролю.
@@ -24,7 +25,7 @@ namespace qrcoded.Controllers
         {
             try
             {
-                common.Models.Users user = _appDb.Users
+                Users user = _appDb.Users
                     .Where(x => x.Email == userLoginDTO.Email)
                     .Where(x => x.PasswordHash == SHA256.ComputeSHA256forPassword(userLoginDTO.Password))
                     .FirstOrDefault();
@@ -36,9 +37,9 @@ namespace qrcoded.Controllers
 
                 return Ok(new { id = user.Id, secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage) });
             }
-            catch (Exception ex)
+            catch(Exception ex)
             {
-                return Problem(detail: $"{ex.Message}", statusCode: 500);
+                return Problem(detail:$"{ex.Message}",statusCode: 500);
             }
         }
 
@@ -105,7 +106,7 @@ namespace qrcoded.Controllers
                 }
 
                 //находим пользователя по айди из токена
-                common.Models.Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
+                Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
 
                 if (user == null)
                 {
@@ -122,10 +123,20 @@ namespace qrcoded.Controllers
 
                 if (tokenRequestDTO.Token == server_generated_token)
                 {
-                    return Ok(new
+                    return Ok(new 
                     {
                         response = true,
-                        detail = "Токен успешно подтвержден"
+                        detail = "Токен успешно подтвержден",
+                        userId = user.Id,
+                        Name = user.Name,
+                        Lastname = user.Lastname,
+                        Surname = user.Surname,
+                        Group = user.Group,
+                        BirthDate = user.DateOfBirth,
+                        Role = user.Role.ToString(),
+                        Date = DateTime.Now
+
+
                     });
                 }
                 else
@@ -146,7 +157,7 @@ namespace qrcoded.Controllers
             catch (TimeoutException ex)
             {
                 return Problem(
-                    title: "Время действия токена вышло",
+                    title:"Время действия токена вышло",
                     detail: "Время, с того момента, когда токен был создан превысило 15 секунд",
                     statusCode: 422);
             }
