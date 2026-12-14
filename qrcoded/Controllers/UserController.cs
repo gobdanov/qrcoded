@@ -49,6 +49,7 @@ namespace qrcoded.Controllers
         {
             try
             {
+                NEW_user.PasswordHash = SHA256.ComputeSHA256forPassword(NEW_user.PasswordHash);
                 _appDb.Users.Add(NEW_user);
                 return Ok(NEW_user);
             }
