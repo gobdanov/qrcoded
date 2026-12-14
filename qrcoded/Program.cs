@@ -15,6 +15,16 @@ builder.Services.AddSwaggerGen(options =>
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFilename), true);
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()   // Разрешает запросы с любого адреса/порта
+              .AllowAnyMethod()   // Разрешает GET, POST, PUT, DELETE и др.
+              .AllowAnyHeader();  // Разрешает любые HTTP-заголовки (в т.ч. Content-Type)
+    });
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

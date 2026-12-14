@@ -95,10 +95,10 @@
         try
         {
             // Отправляем UserLoginDTO (Email, Password)
-            var response = await Http.PostAsJsonAsync("api/User/Authorization", new
+            var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/Authorization", new
             {
-                Email = Username,
-                Password = Password
+                email = Username,
+                password = Password
             });
 
             if (response.IsSuccessStatusCode)

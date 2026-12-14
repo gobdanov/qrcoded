@@ -151,16 +151,13 @@
     [JSInvokable]
     public async Task OnQrScanned(string qrText)
     {
-        // Защита от повторного срабатывания на один и тот же кадр
         if (IsPaused) return;
 
         IsPaused = true;
         StateHasChanged();
 
-        // Здесь позже будет реальный запрос к API напарника: POST /api/qr/scan
         await ProcessQrCode(qrText);
 
-        // Пауза 3 секунды перед следующим сканированием
         await Task.Delay(3000);
         IsPaused = false;
         StateHasChanged();
@@ -168,12 +165,11 @@
 
     private async Task SimulateScan()
     {
-        await OnQrScanned("USER:101|TEST");
+        await OnQrScanned("1:1700000000:test_signature");
     }
 
     private async Task ProcessQrCode(string qrText)
     {
-        // Извлекаем ID пользователя из первой части токена (формат: id:seconds:signature)
         int parsedUserId = 0;
         var parts = qrText.Split(':');
         if (parts.Length > 0) int.TryParse(parts[0], out parsedUserId);
@@ -187,23 +183,29 @@
 
             if (response.IsSuccessStatusCode)
             {
-                var okResult = await response.Content.ReadFromJsonAsync<ValidateOkResponse>();
-                LastScan = new ScanResultViewModel
+                var data = await response.Content.ReadFromJsonAsync<ValidateSuccessResponse>();
+                if (data != null)
                 {
-                    IsAllowed = okResult?.Response ?? true,
-                    UserId = parsedUserId,
-                    FullName = $"Пользователь #{parsedUserId}",
-                    RoleName = "Подтверждено",
-                    GroupName = "Доступ по QR",
-                    BirthDate = DateTime.MinValue,
-                    PhotoUrl = $"https://ui-avatars.com+{parsedUserId}&background=00518F&color=fff",
-                    ScanTime = DateTime.Now,
-                    Comment = okResult?.Detail ?? "Токен подтвержден"
-                };
+                    // Собираем ФИО из Lastname, Name и Surname
+                    string fullName = string.Join(" ", new[] { data.Lastname, data.Name, data.Surname }
+                        .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+                    LastScan = new ScanResultViewModel
+                    {
+                        IsAllowed = data.Response,
+                        UserId = data.UserId,
+                        FullName = string.IsNullOrWhiteSpace(fullName) ? $"Пользователь #{data.UserId}" : fullName,
+                        RoleName = string.IsNullOrWhiteSpace(data.Role) ? "Пользователь" : data.Role,
+                        GroupName = string.IsNullOrWhiteSpace(data.Group) ? "Не указана" : data.Group,
+                        BirthDate = data.BirthDate,
+                        PhotoUrl = $"https://ui-avatars.com{Uri.EscapeDataString(fullName)}&background=00518F&color=fff&size=150",
+                        ScanTime = data.Date == default ? DateTime.Now : data.Date,
+                        Comment = string.Empty
+                    };
+                }
             }
             else
             {
-                // Читаем ProblemDetails (title и detail), которые возвращает контроллер при 401, 404, 422
                 var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>();
                 LastScan = new ScanResultViewModel
                 {
@@ -215,7 +217,7 @@
                     BirthDate = DateTime.MinValue,
                     PhotoUrl = "https://ui-avatars.com",
                     ScanTime = DateTime.Now,
-                    Comment = problem?.Detail ?? problem?.Title ?? "Токен недействителен"
+                    Comment = problem?.Detail ?? problem?.Title ?? "QR-код недействителен или устарел"
                 };
             }
         }
@@ -224,7 +226,7 @@
             LastScan = new ScanResultViewModel
             {
                 IsAllowed = false,
-                FullName = "Ошибка связи с сервером",
+                FullName = "Ошибка соединения с API",
                 RoleName = "Ошибка",
                 GroupName = "—",
                 PhotoUrl = "https://ui-avatars.com",
@@ -233,19 +235,6 @@
             };
         }
     }
-
-    private class ValidateOkResponse
-    {
-        public bool Response { get; set; }
-        public string Detail { get; set; } = string.Empty;
-    }
-
-    private class ProblemDetailsResponse
-    {
-        public string? Title { get; set; }
-        public string? Detail { get; set; }
-    }
-
 
     private async Task Logout()
     {
@@ -261,6 +250,27 @@
         }
         catch { }
         objRef?.Dispose();
+    }
+
+    // Модель успешного ответа от POST /api/User/ValidateToken
+    private class ValidateSuccessResponse
+    {
+        public bool Response { get; set; }
+        public string Detail { get; set; } = string.Empty;
+        public int UserId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Lastname { get; set; } = string.Empty;
+        public string Surname { get; set; } = string.Empty;
+        public string Group { get; set; } = string.Empty;
+        public DateTime BirthDate { get; set; }
+        public string Role { get; set; } = string.Empty;
+        public DateTime Date { get; set; }
+    }
+
+    private class ProblemDetailsResponse
+    {
+        public string? Title { get; set; }
+        public string? Detail { get; set; }
     }
 
     public class ScanResultViewModel
