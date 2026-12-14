@@ -126,7 +126,17 @@ namespace qrcoded.Controllers
                     return Ok(new 
                     {
                         response = true,
-                        detail = "Токен успешно подтвержден"
+                        detail = "Токен успешно подтвержден",
+                        userId = user.Id,
+                        Name = user.Name,
+                        Lastname = user.Lastname,
+                        Surname = user.Surname,
+                        Group = user.Group,
+                        BirthDate = user.DateOfBirth,
+                        Role = user.Role.ToString(),
+                        Date = DateTime.Now
+
+
                     });
                 }
                 else

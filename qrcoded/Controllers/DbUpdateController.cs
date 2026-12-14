@@ -12,11 +12,12 @@ namespace qrcoded.Controllers
     public class DbUpdateController : ControllerBase
     {
         private AppDbContext _appDb = new AppDbContext();
-
+        /*
         [HttpPost]
         [Route("GetDataFromTables")]
         public ActionResult GetDataFromTables([FromBody] UserLoginDTO userLoginDTO)
         {
+            
             //студенты
             HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://адрес-константина");
             HttpWebResponse response = (HttpWebResponse)request.GetResponse();
@@ -51,7 +52,9 @@ namespace qrcoded.Controllers
                 };
                 _appDb.Users.Add(a)
             }
-            
-        }
+           
+
+    }
+         */
     }
 }

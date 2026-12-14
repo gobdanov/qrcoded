@@ -1,5 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
-using qrcoded.Models;
+﻿using common.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace qrcoded.Classes
 {
@@ -13,12 +13,19 @@ namespace qrcoded.Classes
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
-            if (!optionsBuilder.IsConfigured)
+            try
             {
-                optionsBuilder.UseMySql(
-                    connectionString,
-                    ServerVersion.AutoDetect(connectionString)
-                );
+                if (!optionsBuilder.IsConfigured)
+                {
+                    optionsBuilder.UseMySql(
+                        connectionString,
+                        ServerVersion.AutoDetect(connectionString)
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception("не удалось подключиться к бд");
             }
         }
 
