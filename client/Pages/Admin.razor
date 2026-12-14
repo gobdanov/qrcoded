@@ -1,7 +1,9 @@
 ﻿@page "/admin"
 @layout AuthLayout
 @using QRCoder
+@using System.Net.Http.Json
 @inject NavigationManager Nav
+@inject HttpClient Http
 
 <PageTitle>Панель администратора — Контроль доступа</PageTitle>
 
@@ -62,7 +64,7 @@
                             <tr>
                                 <th>Дата и время</th>
                                 <th>ФИО пользователя</th>
-                                <th>Группа / Кафедра</th>
+                                <th>Группа / Отделение</th>
                                 <th>Статус</th>
                                 <th>Примечание</th>
                             </tr>
@@ -115,7 +117,7 @@
                                 <th>ID</th>
                                 <th>ФИО</th>
                                 <th>Роль</th>
-                                <th>Группа / Кафедра</th>
+                                <th>Группа / Отделение</th>
                                 <th>Дата рождения</th>
                                 <th>Логин</th>
                                 <th class="text-end">Действия</th>
@@ -136,25 +138,33 @@
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm">
                                             <button type="button" class="btn btn-outline-primary"
-                                                    style="border-color: #00518F; color: #00518F;"
+                                                    style="--bs-btn-color: #00518F; --bs-btn-border-color: #00518F; --bs-btn-hover-bg: #00518F; --bs-btn-hover-border-color: #00518F; --bs-btn-hover-color: #fff;"
                                                     @onclick="() => ShowUserQr(user)">
                                                 QR-код
                                             </button>
                                             <button type="button" class="btn btn-outline-secondary"
+                                                    style="--bs-btn-color: #838382; --bs-btn-border-color: #838382; --bs-btn-hover-bg: #838382; --bs-btn-hover-border-color: #838382; --bs-btn-hover-color: #fff;"
                                                     @onclick="() => OpenEditUserModal(user)">
                                                 Изменить
                                             </button>
                                             <button type="button" class="btn btn-outline-danger"
-                                                    style="border-color: #CB0000; color: #CB0000;"
+                                                    style="--bs-btn-color: #CB0000; --bs-btn-border-color: #CB0000; --bs-btn-hover-bg: #CB0000; --bs-btn-hover-border-color: #CB0000; --bs-btn-hover-color: #fff;"
                                                     @onclick="() => DeleteUser(user)">
                                                 Удалить
                                             </button>
                                         </div>
+
                                     </td>
                                 </tr>
                             }
                         </tbody>
                     </table>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(ErrorMessage))
+            {
+                <div class="alert alert-danger py-2 px-3 small mb-3">
+                    @ErrorMessage
                 </div>
             }
 
@@ -220,7 +230,7 @@
                             </select>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-semibold" style="color: #00518F;">Группа / Кафедра</label>
+                            <label class="form-label small fw-semibold" style="color: #00518F;">Группа / Отделение</label>
                             <input type="text" @bind="EditingUser.GroupName" class="form-control form-control-sm" style="border-color: #838382;" />
                         </div>
                     </div>
@@ -267,21 +277,92 @@
     private AdminUserModel? EditingUser;
     private bool IsNewUser = false;
 
-    // Тестовые данные логов
-    private List<AccessLogModel> Logs = new()
-    {
-        new() { Timestamp = DateTime.Now.AddMinutes(-5), FullName = "Иванов Иван Иванович", GroupName = "ИС-21", IsAllowed = true, Comment = "Вход разрешен" },
-        new() { Timestamp = DateTime.Now.AddMinutes(-18), FullName = "Петрова Анна Сергеевна", GroupName = "Кафедра ИТ", IsAllowed = true, Comment = "Вход разрешен" },
-        new() { Timestamp = DateTime.Now.AddHours(-1), FullName = "Сидоров Алексей Павлович", GroupName = "ПИ-22", IsAllowed = false, Comment = "Срок действия QR-кода истек" }
-    };
+    // Данные из БД
+    private List<AdminUserModel> Users = new();
+    private List<AccessLogModel> Logs = new();
+    private string? ErrorMessage;
 
-    // Тестовые данные пользователей БД
-    private List<AdminUserModel> Users = new()
+    protected override async Task OnInitializedAsync()
     {
-        new() { Id = 101, FullName = "Иванов Иван Иванович", Role = "Студент", GroupName = "ИС-21", BirthDate = new DateTime(2004, 5, 14), Login = "ivanov@edu.ru" },
-        new() { Id = 102, FullName = "Петрова Анна Сергеевна", Role = "Преподаватель", GroupName = "Кафедра ИТ", BirthDate = new DateTime(1988, 11, 2), Login = "petrova@edu.ru" },
-        new() { Id = 103, FullName = "Сидоров Алексей Павлович", Role = "Студент", GroupName = "ПИ-22", BirthDate = new DateTime(2005, 2, 20), Login = "sidorov@edu.ru" }
-    };
+        await LoadUsersAsync();
+        await LoadLogsAsync();
+    }
+
+    private async Task LoadUsersAsync()
+    {
+        try
+        {
+            var response = await Http.GetAsync("api/User/GetAllUsers");
+            if (response.IsSuccessStatusCode)
+            {
+                var listUsers = await response.Content.ReadFromJsonAsync<List<UserApiDto>>();
+                Users.Clear();
+
+                if (listUsers != null)
+                {
+                    foreach (var i in listUsers)
+                    {
+                        Users.Add(new AdminUserModel
+                        {
+                            Id = i.Id,
+                            FullName = $"{i.Surname} {i.Name} {i.Lastname}".Trim(),
+                            Role = GetRoleName(i.Role),
+                            GroupName = i.Group ?? string.Empty,
+                            BirthDate = i.DateOfBirth,
+                            Login = i.Email ?? string.Empty
+                        });
+                    }
+                }
+            }
+            else
+            {
+                ErrorMessage = $"Ошибка загрузки пользователей: {(int)response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Ошибка подключения (Users): {ex.Message}";
+        }
+    }
+
+    private async Task LoadLogsAsync()
+    {
+        try
+        {
+            var response = await Http.GetAsync("api/Logs/GetLogs");
+            if (response.IsSuccessStatusCode)
+            {
+                var listLogs = await response.Content.ReadFromJsonAsync<List<LogApiDto>>();
+                Logs.Clear();
+
+                if (listLogs != null)
+                {
+                    foreach (var l in listLogs.OrderByDescending(x => x.DateOfAction))
+                    {
+                        var user = Users.FirstOrDefault(u => u.Id == l.UserId);
+                        Logs.Add(new AccessLogModel
+                        {
+                            Timestamp = l.DateOfAction,
+                            FullName = user?.FullName ?? $"Пользователь #{l.UserId}",
+                            GroupName = user?.GroupName ?? "—",
+                            IsAllowed = l.Action != null && l.Action.Contains("успешно", StringComparison.OrdinalIgnoreCase),
+                            Comment = l.Action ?? "Без примечания"
+                        });
+                    }
+                }
+            }
+            else
+            {
+                var errText = await response.Content.ReadAsStringAsync();
+                ErrorMessage = $"Ошибка загрузки логов ({(int)response.StatusCode}): {errText}";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Ошибка парсинга логов: {ex.Message}";
+        }
+    }
+
 
     private IEnumerable<AccessLogModel> FilteredLogs => Logs
         .Where(l => string.IsNullOrWhiteSpace(LogSearchQuery) ||
@@ -314,10 +395,18 @@
         IsNewUser = true;
         EditingUser = new AdminUserModel
         {
-            Id = Users.Any() ? Users.Max(u => u.Id) + 1 : 101,
+            Role = "Студент",
             BirthDate = new DateTime(2005, 1, 1)
         };
     }
+
+    private string GetRoleName(int roleId) => roleId switch
+    {
+        0 => "Студент",
+        1 => "Сотрудник",
+        2 => "Преподаватель",
+        _ => "Студент"
+    };
 
     private void OpenEditUserModal(AdminUserModel user)
     {
@@ -333,13 +422,47 @@
         };
     }
 
-    private void SaveUser()
+    private async Task SaveUser()
     {
         if (EditingUser == null || string.IsNullOrWhiteSpace(EditingUser.FullName)) return;
 
         if (IsNewUser)
         {
-            Users.Add(EditingUser);
+            // Разбиваем ФИО на Фамилию, Имя и Отчество для модели Users
+            var fioParts = EditingUser.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string surname = fioParts.Length > 0 ? fioParts[0] : "";
+            string name = fioParts.Length > 1 ? fioParts[1] : "";
+            string lastname = fioParts.Length > 2 ? fioParts[2] : "";
+
+            var newUserPayload = new
+            {
+                Surname = surname,
+                Name = name,
+                Lastname = lastname,
+                Email = EditingUser.Login,
+                PasswordHash = "1234", // Временный пароль по умолчанию (API сам захеширует его в RegDebug)
+                Group = EditingUser.GroupName,
+                DateOfBirth = EditingUser.BirthDate,
+                SystemRole = EditingUser.Role,
+                PathToFaceImage = "default.png"
+            };
+
+            try
+            {
+                var response = await Http.PostAsJsonAsync("api/User/RegDebug", newUserPayload);
+                if (response.IsSuccessStatusCode)
+                {
+                    await LoadUsersAsync(); // Перезагружаем актуальный список с ID из базы
+                }
+                else
+                {
+                    ErrorMessage = $"Не удалось сохранить в БД: {(int)response.StatusCode}";
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Ошибка при сохранении: {ex.Message}";
+            }
         }
         else
         {
@@ -353,7 +476,9 @@
                 existing.Login = EditingUser.Login;
             }
         }
+
         EditingUser = null;
+        StateHasChanged();
     }
 
     private void DeleteUser(AdminUserModel user)
@@ -364,6 +489,29 @@
     private void Logout()
     {
         Nav.NavigateTo("/login");
+    }
+
+    // DTO для безопасного чтения JSON от API без конфликтов типов
+    private class UserApiDto
+    {
+        public int Id { get; set; }
+        public string? Name { get; set; }
+        public string? Surname { get; set; }
+        public string? Lastname { get; set; }
+        public string? Email { get; set; }
+        public string? Group { get; set; }
+        public DateTime DateOfBirth { get; set; }
+        public int Role { get; set; }        // RoleEnum: 0 = Student, 1 = Staff, 2 = Teacher
+        public int SystemRole { get; set; }  // SystemRoleEnum: 0 = User, 1 = Admin, 2 = Scanner
+    }
+
+
+    private class LogApiDto
+    {
+        public int Id { get; set; }
+        public int UserId { get; set; }
+        public DateTime DateOfAction { get; set; }
+        public string Action { get; set; } = string.Empty;
     }
 
     public class AccessLogModel

@@ -257,8 +257,11 @@ namespace qrcoded.Controllers
             }
             finally
             {
-                _appDb.Log.Add(newLog);
-                _appDb.SaveChanges();
+                if (newLog.UserId > 0)
+                {
+                    _appDb.Log.Add(newLog);
+                    _appDb.SaveChanges();
+                }
             }
         }
     }
