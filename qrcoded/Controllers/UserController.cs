@@ -1,8 +1,9 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿using common.Models;
+using common.Models.DTO;
+using common.Models.OtherAPIs.Applicants;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using qrcoded.Classes;
-using common.Models;
-using common.Models.DTO;
 using System.Security.Cryptography.X509Certificates;
 
 namespace qrcoded.Controllers
@@ -12,6 +13,27 @@ namespace qrcoded.Controllers
     public class UserController : ControllerBase
     {
         private AppDbContext _appDb = new AppDbContext();
+
+        [HttpGet]
+        [Route("GetAllUsers")]
+        public ActionResult GetAllUsers()
+        {
+            try
+            {
+                List<common.Models.Users> listUsers = _appDb.Users.ToList();
+
+                if (listUsers == null)
+                {
+                    return Unauthorized();
+                }
+
+                return Ok(listUsers);
+            }
+            catch (Exception ex)
+            {
+                return Problem(detail: $"{ex.Message}", statusCode: 500);
+            }
+        }
 
         /// <summary>
         /// Авторизация пользователя по email и паролю.
@@ -25,7 +47,7 @@ namespace qrcoded.Controllers
         {
             try
             {
-                Users user = _appDb.Users
+                common.Models.Users user = _appDb.Users
                     .Where(x => x.Email == userLoginDTO.Email)
                     .Where(x => x.PasswordHash == SHA256.ComputeSHA256forPassword(userLoginDTO.Password))
                     .FirstOrDefault();
@@ -49,7 +71,7 @@ namespace qrcoded.Controllers
 
         [HttpPost]
         [Route("RegDebug")]
-        public ActionResult Reg([FromBody] Users NEW_user)
+        public ActionResult Reg([FromBody] common.Models.Users NEW_user)
         {
             try
             {
@@ -99,11 +121,29 @@ namespace qrcoded.Controllers
         [Route("ValidateToken")]
         public ActionResult ValidateToken([FromBody] TokenRequestDTO tokenRequestDTO)
         {
+            Log newLog = new Log
+            {
+                DateOfAction = DateTime.Now,
+                Action = ""
+            };
             try
             {
+                
                 if (string.IsNullOrEmpty(tokenRequestDTO.Token))
                 {
                     throw new FormatException("токен не может быть пустым");
+                }
+
+                if (string.IsNullOrEmpty(tokenRequestDTO.CabinetId))
+                {
+                    throw new FormatException("кабинет не может быть пустым");
+                }
+
+                Cabinet cab = _appDb.Cabinet.Where(x => x.Id == tokenRequestDTO.CabinetId).FirstOrDefault();
+                
+                if(cab == null)
+                {
+                    throw new NullReferenceException("кабинет не найден");
                 }
 
                 string[] parts = tokenRequestDTO.Token.Split(':');
@@ -128,12 +168,14 @@ namespace qrcoded.Controllers
                 }
 
                 //находим пользователя по айди из токена
-                Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
+                common.Models.Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
 
                 if (user == null)
                 {
                     throw new NullReferenceException();
                 }
+
+                newLog.UserId = user.Id;
 
                 //генерируем секретный ключ, который должен быть у пользователя на устройстве
                 string secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage);
@@ -143,8 +185,18 @@ namespace qrcoded.Controllers
 
                 string server_generated_token = id + ":" + seconds + ":" + trueSignature;
 
+                List<AccessToCabinet> ATC = _appDb.AccessToCabinet.Where(x => x.IdUser == user.Id).ToList();
+                foreach(var i in ATC)
+                {
+                    if(i.IdCabinet != tokenRequestDTO.CabinetId) 
+                    {
+                        throw new Exception("пользователь не имеет доступа к кабинету");
+                    }
+                }            
+
                 if (tokenRequestDTO.Token == server_generated_token)
                 {
+                    newLog.Action = "Проход успешно";
                     return Ok(new 
                     {
                         response = true,
@@ -163,6 +215,7 @@ namespace qrcoded.Controllers
                 }
                 else
                 {
+                    newLog.Action = "Проход заблокирован";
                     return Problem(
                     title: "Пользователь не был авторизован",
                     detail: "Токен не был подтвержден",
@@ -171,6 +224,7 @@ namespace qrcoded.Controllers
             }
             catch (FormatException ex)
             {
+                newLog.Action = "Проход заблокирован";
                 return Problem(
                     title: "Токен имеет неверный формат",
                     detail: "Токен, отправленный пользователем, имеет неверный формат. формат: <id пользователя>:<кол-во сек с 1979>:<соль>",
@@ -178,6 +232,7 @@ namespace qrcoded.Controllers
             }
             catch (TimeoutException ex)
             {
+                newLog.Action = "Проход заблокирован";
                 return Problem(
                     title:"Время действия токена вышло",
                     detail: "Время, с того момента, когда токен был создан превысило 15 секунд",
@@ -185,10 +240,24 @@ namespace qrcoded.Controllers
             }
             catch (NullReferenceException ex)
             {
+                newLog.Action = "Проход заблокирован";
                 return Problem(
-                    title: "Пользователь не найден",
-                    detail: "Пользователь с айди, указанным в токене, не найден",
+                    title: "Пользователь или кабинет не найден",
+                    detail: "Пользователь или кабинет с айди, указанным в токене, не найден",
                     statusCode: 404);
+            }
+            catch (Exception ex)
+            {
+                newLog.Action = "Проход заблокирован";
+                return Problem(
+                    title: $"{ex.Message}",
+                    detail: "ОШИБКА",
+                    statusCode: 500);
+            }
+            finally
+            {
+                _appDb.Log.Add(newLog);
+                _appDb.SaveChanges();
             }
         }
     }
