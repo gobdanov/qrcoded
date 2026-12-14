@@ -43,6 +43,22 @@ namespace qrcoded.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("RegDebug")]
+        public ActionResult Reg([FromBody] Users NEW_user)
+        {
+            try
+            {
+                NEW_user.PasswordHash = SHA256.ComputeSHA256forPassword(NEW_user.PasswordHash);
+                _appDb.Users.Add(NEW_user);
+                return Ok(NEW_user);
+            }
+            catch (Exception ex)
+            {
+                return Problem(detail: $"{ex.Message}", statusCode: 500);
+            }
+        }
+
         /// <summary>
         /// Метод, имитирующий генерацию токена на устройстве.
         /// </summary>
