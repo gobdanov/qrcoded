@@ -56,7 +56,7 @@ namespace qrcoded.Controllers
             catch (Exception ex)
             {
                 return Problem(detail: $"{ex.Message}", statusCode: 500);
-            }
+            } //добавил
         }
 
         /// <summary>
