@@ -8,7 +8,7 @@ namespace common.Models
         public string Name { get; set; }
         public string Surname { get; set; }
         public string Lastname { get; set; }
-        public DateTime DateOfBirth { get; set; } //j
+        public DateTime DateOfBirth { get; set; }
         public string Group { get; set; }
         public string Email { get; set; }
         public string PasswordHash { get; set; }
