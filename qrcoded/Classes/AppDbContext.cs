@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using common.Models;
+using Microsoft.EntityFrameworkCore;
 using qrcoded.Models;
 
 namespace qrcoded.Classes
