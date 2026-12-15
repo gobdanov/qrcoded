@@ -19,9 +19,9 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()   // Разрешает запросы с любого адреса/порта
-              .AllowAnyMethod()   // Разрешает GET, POST, PUT, DELETE и др.
-              .AllowAnyHeader();  // Разрешает любые HTTP-заголовки (в т.ч. Content-Type)
+        policy.AllowAnyOrigin()   // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ/пїЅпїЅпїЅпїЅпїЅ
+              .AllowAnyMethod()   // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ GET, POST, PUT, DELETE пїЅ пїЅпїЅ.
+              .AllowAnyHeader();  // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ HTTP-пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅ пїЅ.пїЅ. Content-Type)
     });
 });
 

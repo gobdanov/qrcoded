@@ -14,7 +14,7 @@ namespace qrcoded.Classes
                 EnableSsl = true
             };
 
-            smtpClient.Send("gobdanov@yandex.ru", to, "проект RegIn", Message);
+            smtpClient.Send("gobdanov@yandex.ru", to, "QRCODED", Message);
         }
     }
 }
