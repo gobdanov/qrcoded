@@ -26,8 +26,9 @@
         <a href="." class="reload">Reload</a>
         <span class="dismiss">🗙</span>
     </div>
+
     <script src="_framework/blazor.webassembly.js"></script>
-    <script src="https://unpkg.com"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script>
         let html5QrCodeInstance = null;
 
@@ -37,14 +38,15 @@
                     await window.stopQrScanner();
                 }
 
-                // Получаем список всех камер на ноутбуке и берем первую найденную
                 const devices = await Html5Qrcode.getCameras();
                 if (!devices || devices.length === 0) {
                     return "На устройстве не найдена веб-камера.";
                 }
 
+                html5QrCodeInstance = new Html5Qrcode(elementId);
+
                 await html5QrCodeInstance.start(
-                    devices[0].id, // Берем первую доступную камеру ноутбука
+                    devices[0].id,
                     {
                         fps: 10,
                         qrbox: { width: 240, height: 240 }
@@ -54,9 +56,10 @@
                     },
                     (errorMessage) => { }
                 );
-                return null; // Ошибок нет
+                return null;
             } catch (err) {
-                return "Не удалось запустить камеру. Проверьте разрешения браузера или наличие камеры.";
+                console.error(err);
+                return "Не удалось запустить камеру: " + (err?.message || err);
             }
         };
 
@@ -73,4 +76,5 @@
         };
     </script>
 </body>
+
 </html>
