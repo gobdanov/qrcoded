@@ -179,17 +179,43 @@ namespace qrcoded.Controllers
             };
             try
             {
-
+                //проверка на наличие токена в запросе
                 if (string.IsNullOrEmpty(tokenRequestDTO.Token))
                 {
                     throw new FormatException("токен не может быть пустым");
                 }
 
+                //проверка на наличие айди кабинета в запросе
                 if (string.IsNullOrEmpty(tokenRequestDTO.CabinetId))
                 {
                     throw new FormatException("кабинет не может быть пустым");
                 }
 
+                //разделение токена на часли
+                string[] parts = tokenRequestDTO.Token.Split(':');
+
+                //проверка на формат токена
+                if (parts.Length != 3)
+                {
+                    throw new FormatException("неправильный формат токена");
+                }
+
+                int id = Convert.ToInt32(parts[0]);
+                long seconds = Convert.ToInt32(parts[1]);
+                string signature = parts[2];
+
+                //поиск пользователя по айди из токена
+                common.Models.Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
+
+                if (user == null)
+                {
+                    throw new NullReferenceException();
+                }
+
+                //в лог вписываем айди пользователя
+                newLog.UserId = user.Id;
+
+                //поиск кабинета по айди из запроса
                 Cabinet cab = _appDb.Cabinet.Where(x => x.Id == tokenRequestDTO.CabinetId).FirstOrDefault();
 
                 if (cab == null)
@@ -199,45 +225,24 @@ namespace qrcoded.Controllers
 
                 newLog.CabinetId = tokenRequestDTO.CabinetId;
 
-                string[] parts = tokenRequestDTO.Token.Split(':');
-
-                if (parts.Length != 3)
-                {
-                    throw new FormatException("неправильный формат токена");
-                }
-
-                // берем части из токена
-                int id = Convert.ToInt32(parts[0]);
-                long seconds = Convert.ToInt32(parts[1]);
-                string signature = parts[2];
-
+                //перевод текущей даты в unixtime
                 DateTime now = DateTime.Now;
-
                 long secondsOnServer = new DateTimeOffset(now.ToUniversalTime()).ToUnixTimeSeconds();
 
+                //если время в токене и время на сервере отличаются более, чем на 15сек
                 if (secondsOnServer - seconds > 15)
                 {
                     throw new TimeoutException();
                 }
-
-                //находим пользователя по айди из токена
-                common.Models.Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
-
-                if (user == null)
-                {
-                    throw new NullReferenceException();
-                }
-
-                newLog.UserId = user.Id;
-
+                
                 //генерируем секретный ключ, который должен быть у пользователя на устройстве
                 string secretKey = SHA256.ComputeSHA256forSecretKey(user.PasswordHash);
 
                 //какая подпись будет у пользвателя внатуре
                 string trueSignature = SHA256.ComputeSHA256forSignature(id.ToString() + ":" + seconds.ToString() + ":" + secretKey);
-
                 string server_generated_token = id + ":" + seconds + ":" + trueSignature;
 
+                //проверяем есть ли доступ у пользователя к кабинету
                 List<AccessToCabinet> ATC = _appDb.AccessToCabinet.Where(x => x.IdUser == user.Id).ToList();
                 foreach (var i in ATC)
                 {
@@ -310,7 +315,7 @@ namespace qrcoded.Controllers
             }
             finally
             {
-                if (newLog.UserId > 0)
+                if (newLog.UserId > 0 && newLog.UserId!=null)
                 {
                     _appDb.Log.Add(newLog);
                     _appDb.SaveChanges();

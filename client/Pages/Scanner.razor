@@ -22,9 +22,12 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-3">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="SimulateScan">
+                    <!-- 
+                        <button type="button" class="btn btn-sm btn-outline-secondary" @onclick="SimulateScan">
                         Тест без камеры
                     </button>
+                    -->
+                    
                     <button type="button" class="btn btn-sm text-corp-red fw-medium p-0 lh-1" @onclick="Logout">
                         Выйти
                     </button>
@@ -136,6 +139,9 @@
 </div>
 
 @code {
+    //при заходе в аккаунт если это сканнер, должна меняться эта переменная
+    private string CurrentCabinetId = "А402";
+
     private DotNetObjectReference<Scanner>? objRef;
     private string? scannedResult;
     private bool isScanning;
@@ -149,8 +155,7 @@
     private bool IsPaused = false;
     private ScanResultViewModel? LastScan;
 
-    // Укажи реальный Id кабинета из таблицы Cabinet в MySQL
-    private string CurrentCabinetId = "А402";
+    
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -177,17 +182,18 @@
         StateHasChanged();
     }
 
-    private async Task SimulateScan()
+    /*
+     private async Task SimulateScan()
     {
         try
         {
-            
+
             var users = await Http.GetFromJsonAsync<List<TestUserDto>>("api/User/GetAllUsers");
             var firstUser = users?.FirstOrDefault();
 
             if (firstUser != null)
             {
-               
+
                 var authRes = await Http.PostAsJsonAsync("api/User/Authorization", new
                 {
                     email = "nblsldcv@gmail.com",
@@ -222,6 +228,8 @@
 
         await OnQrScanned("1:1700000000:test_signature");
     }
+     */
+    
 
     private class TestUserDto { public int Id { get; set; } }
     private class TestAuthDto { public int Id { get; set; } public string SecretKey { get; set; } = ""; }
