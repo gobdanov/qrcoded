@@ -138,6 +138,9 @@
     private bool IsPaused = false;
     private ScanResultViewModel? LastScan;
 
+    // Укажи реальный Id кабинета из таблицы Cabinet в MySQL
+    private string CurrentCabinetId = "А402";
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -165,8 +168,54 @@
 
     private async Task SimulateScan()
     {
+        try
+        {
+            
+            var users = await Http.GetFromJsonAsync<List<TestUserDto>>("api/User/GetAllUsers");
+            var firstUser = users?.FirstOrDefault();
+
+            if (firstUser != null)
+            {
+               
+                var authRes = await Http.PostAsJsonAsync("api/User/Authorization", new
+                {
+                    email = "nblsldcv@gmail.com",
+                    password = "123"
+                });
+
+                if (authRes.IsSuccessStatusCode)
+                {
+                    var auth = await authRes.Content.ReadFromJsonAsync<TestAuthDto>();
+                    if (auth != null)
+                    {
+                        var genRes = await Http.PostAsJsonAsync("api/User/GenerateToken", new
+                        {
+                            UserId = auth.Id,
+                            SecretKey = auth.SecretKey
+                        });
+
+                        if (genRes.IsSuccessStatusCode)
+                        {
+                            var tokenData = await genRes.Content.ReadFromJsonAsync<TestTokenDto>();
+                            if (!string.IsNullOrEmpty(tokenData?.Token))
+                            {
+                                await OnQrScanned(tokenData.Token);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+
         await OnQrScanned("1:1700000000:test_signature");
     }
+
+    private class TestUserDto { public int Id { get; set; } }
+    private class TestAuthDto { public int Id { get; set; } public string SecretKey { get; set; } = ""; }
+    private class TestTokenDto { public string Token { get; set; } = ""; }
+
 
     private async Task ProcessQrCode(string qrText)
     {
@@ -176,9 +225,10 @@
 
         try
         {
-            var response = await Http.PostAsJsonAsync("api/User/ValidateToken", new
+            var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/ValidateToken", new
             {
-                Token = qrText
+                Token = qrText,
+                CabinetId = CurrentCabinetId
             });
 
             if (response.IsSuccessStatusCode)
@@ -186,19 +236,20 @@
                 var data = await response.Content.ReadFromJsonAsync<ValidateSuccessResponse>();
                 if (data != null)
                 {
-                    // Собираем ФИО из Lastname, Name и Surname
-                    string fullName = string.Join(" ", new[] { data.Lastname, data.Name, data.Surname }
+                    string fullName = string.Join(" ", new[] { data.Surname, data.Name, data.Lastname }
                         .Where(s => !string.IsNullOrWhiteSpace(s)));
+
+                    string displayName = string.IsNullOrWhiteSpace(fullName) ? $"Пользователь #{data.UserId}" : fullName;
 
                     LastScan = new ScanResultViewModel
                     {
                         IsAllowed = data.Response,
                         UserId = data.UserId,
-                        FullName = string.IsNullOrWhiteSpace(fullName) ? $"Пользователь #{data.UserId}" : fullName,
-                        RoleName = string.IsNullOrWhiteSpace(data.Role) ? "Пользователь" : data.Role,
+                        FullName = displayName,
+                        RoleName = TranslateRole(data.Role),
                         GroupName = string.IsNullOrWhiteSpace(data.Group) ? "Не указана" : data.Group,
                         BirthDate = data.BirthDate,
-                        PhotoUrl = $"https://ui-avatars.com{Uri.EscapeDataString(fullName)}&background=00518F&color=fff&size=150",
+                        PhotoUrl = $"https://ui-avatars.com{Uri.EscapeDataString(displayName)}&background=00518F&color=fff&size=150",
                         ScanTime = data.Date == default ? DateTime.Now : data.Date,
                         Comment = string.Empty
                     };
@@ -236,6 +287,14 @@
         }
     }
 
+    private string TranslateRole(string? role) => role switch
+    {
+        "Student" => "Студент",
+        "Staff" => "Сотрудник",
+        "Teacher" => "Преподаватель",
+        _ => string.IsNullOrWhiteSpace(role) ? "Пользователь" : role
+    };
+
     private async Task Logout()
     {
         await JS.InvokeVoidAsync("stopQrScanner");
@@ -252,7 +311,6 @@
         objRef?.Dispose();
     }
 
-    // Модель успешного ответа от POST /api/User/ValidateToken
     private class ValidateSuccessResponse
     {
         public bool Response { get; set; }

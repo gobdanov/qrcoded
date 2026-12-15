@@ -111,6 +111,51 @@ namespace qrcoded.Controllers
             return Ok(new { token = token });
         }
 
+        [HttpPost]
+        [Route("SendResetCode")]
+        public ActionResult SendResetCode([FromBody] ResetEmailDTO dto)
+        {
+            var user = _appDb.Users.FirstOrDefault(x => x.Email == dto.Email);
+            if (user == null)
+            {
+                return NotFound(new { detail = "Пользователь с такой почтой не найден" });
+            }
+
+            // Генерируем 4-значный код (если подключите SMTP — отправляйте его здесь на dto.Email)
+            string code = new Random().Next(1000, 9999).ToString();
+
+            return Ok(new { code = code, detail = "Код сформирован" });
+        }
+
+        [HttpPost]
+        [Route("ResetPassword")]
+        public ActionResult ResetPassword([FromBody] ResetPasswordDTO dto)
+        {
+            var user = _appDb.Users.FirstOrDefault(x => x.Email == dto.Email);
+            if (user == null)
+            {
+                return NotFound(new { detail = "Пользователь не найден" });
+            }
+
+            // Хешируем новый пароль тем же методом, что и при авторизации/регистрации
+            user.PasswordHash = SHA256.ComputeSHA256forPassword(dto.NewPassword);
+            _appDb.SaveChanges();
+
+            return Ok(new { detail = "Пароль успешно обновлён" });
+        }
+
+        // Простые DTO-классы (можно положить в common.Models.DTO или внизу UserController.cs)
+        public class ResetEmailDTO
+        {
+            public string Email { get; set; } = string.Empty;
+        }
+
+        public class ResetPasswordDTO
+        {
+            public string Email { get; set; } = string.Empty;
+            public string NewPassword { get; set; } = string.Empty;
+        }
+
 
         /// <summary>
         /// Метод, подтверждающий токен.
@@ -259,8 +304,11 @@ namespace qrcoded.Controllers
             }
             finally
             {
-                _appDb.Log.Add(newLog);
-                _appDb.SaveChanges();
+                if (newLog.UserId > 0)
+                {
+                    _appDb.Log.Add(newLog);
+                    _appDb.SaveChanges();
+                }
             }
         }
     }
