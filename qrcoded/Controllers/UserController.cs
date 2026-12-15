@@ -58,15 +58,17 @@ namespace qrcoded.Controllers
                     return Unauthorized();
                 }
 
-                return Ok(new { 
+                return Ok(new
+                {
                     id = user.Id,
-                    secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage),
+                    secretKey = SHA256.ComputeSHA256forSecretKey(user.PasswordHash),
                     role = user.SystemRole,
-                    FIO = user.Surname +" "+ user.Name + " " + user.Lastname});
+                    FIO = user.Surname + " " + user.Name + " " + user.Lastname
+                });
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                return Problem(detail:$"{ex.Message}",statusCode: 500);
+                return Problem(detail: $"{ex.Message}", statusCode: 500);
             }
         }
 
@@ -122,6 +124,9 @@ namespace qrcoded.Controllers
             // Генерируем 4-значный код (если подключите SMTP — отправляйте его здесь на dto.Email)
             string code = new Random().Next(1000, 9999).ToString();
 
+            Mail MailHandler = new Mail();
+            Mail.SendMessage($"код подтверждения смены пароля в сервисе QRCODED: {code}", user.Email);
+
             return Ok(new { code = code, detail = "Код сформирован" });
         }
 
@@ -174,7 +179,7 @@ namespace qrcoded.Controllers
             };
             try
             {
-                
+
                 if (string.IsNullOrEmpty(tokenRequestDTO.Token))
                 {
                     throw new FormatException("токен не может быть пустым");
@@ -186,8 +191,8 @@ namespace qrcoded.Controllers
                 }
 
                 Cabinet cab = _appDb.Cabinet.Where(x => x.Id == tokenRequestDTO.CabinetId).FirstOrDefault();
-                
-                if(cab == null)
+
+                if (cab == null)
                 {
                     throw new NullReferenceException("кабинет не найден");
                 }
@@ -224,7 +229,7 @@ namespace qrcoded.Controllers
                 newLog.UserId = user.Id;
 
                 //генерируем секретный ключ, который должен быть у пользователя на устройстве
-                string secretKey = SHA256.ComputeSHA256forSecretKey(user.PathToFaceImage);
+                string secretKey = SHA256.ComputeSHA256forSecretKey(user.PasswordHash);
 
                 //какая подпись будет у пользвателя внатуре
                 string trueSignature = SHA256.ComputeSHA256forSignature(id.ToString() + ":" + seconds.ToString() + ":" + secretKey);
@@ -232,18 +237,18 @@ namespace qrcoded.Controllers
                 string server_generated_token = id + ":" + seconds + ":" + trueSignature;
 
                 List<AccessToCabinet> ATC = _appDb.AccessToCabinet.Where(x => x.IdUser == user.Id).ToList();
-                foreach(var i in ATC)
+                foreach (var i in ATC)
                 {
-                    if(i.IdCabinet != tokenRequestDTO.CabinetId) 
+                    if (i.IdCabinet != tokenRequestDTO.CabinetId)
                     {
                         throw new Exception("пользователь не имеет доступа к кабинету");
                     }
-                }            
+                }
 
                 if (tokenRequestDTO.Token == server_generated_token)
                 {
                     newLog.Action = "Проход успешно";
-                    return Ok(new 
+                    return Ok(new
                     {
                         response = true,
                         detail = "Токен успешно подтвержден",
@@ -280,7 +285,7 @@ namespace qrcoded.Controllers
             {
                 newLog.Action = "Проход заблокирован";
                 return Problem(
-                    title:"Время действия токена вышло",
+                    title: "Время действия токена вышло",
                     detail: "Время, с того момента, когда токен был создан превысило 15 секунд",
                     statusCode: 422);
             }
