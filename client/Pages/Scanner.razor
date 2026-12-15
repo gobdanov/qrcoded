@@ -142,27 +142,42 @@
     //при заходе в аккаунт если это сканнер, должна меняться эта переменная
     private string CurrentCabinetId = "А402";
 
+    //ссылка на текущую страницу, чтобы js мог обратиться к ней
     private DotNetObjectReference<Scanner>? objRef;
+    //результат сканирования
     private string? scannedResult;
+    //происходит ли сканирование в данный момент
     private bool isScanning;
-
+    //
     public async ValueTask DisposeAsync()
     {
         objRef?.Dispose();
     }
 
+    //ошибка камеры
     private string? CameraError;
+    //если надо остановить чтение с камеры
     private bool IsPaused = false;
+    //отображает последнее сканирование. правый столбец на странице
     private ScanResultViewModel? LastScan;
 
     
-
+    // переопределяем метод BLAZOR, который выполняется после загрузки всей страницы
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        //флаг, который имеет значение true при первом запуске страницы.
+        // нужен, чтобы не запускать камеру при каждом обновлении интерфейса
         if (firstRender)
         {
+            //берем ссылку на текущий c# компонент,
+            //это нужно, чтобы js понимал кому отдавать ответ
             objRef = DotNetObjectReference.Create(this);
+            //вызываем выполнение js-кода, а именно
+            // метода startQrScanner,
+            // поместим видеопоток в qr-reader,
+            // мост между js и c#,чтобы js мог дёргать методы из c#
             CameraError = await JS.InvokeAsync<string?>("startQrScanner", "qr-reader", objRef);
+            // перерисовываем интерфейс
             StateHasChanged();
         }
     }
@@ -228,42 +243,55 @@
 
         await OnQrScanned("1:1700000000:test_signature");
     }
-     */
+     
     
 
     private class TestUserDto { public int Id { get; set; } }
     private class TestAuthDto { public int Id { get; set; } public string SecretKey { get; set; } = ""; }
     private class TestTokenDto { public string Token { get; set; } = ""; }
+    */
 
 
     private async Task ProcessQrCode(string qrText)
     {
+        //создаём переменную, хранящую айди пользователя
         int parsedUserId = 0;
+        //из токена, полученного в результате декодирования qr кода получаем отдельные части 
         var parts = qrText.Split(':');
+        //если токен не пустой, то берем первую часть 
         if (parts.Length > 0) int.TryParse(parts[0], out parsedUserId);
 
         try
         {
+            //отправляем запрос на api
             var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/ValidateToken", new
             {
+                //указываем токен полученный от пользователя
                 Token = qrText,
+                //и привязываем поле сканнера, отображающее айди кабинета
                 CabinetId = CurrentCabinetId
             });
-
+            //если запрос успешно выполнен
             if (response.IsSuccessStatusCode)
             {
+                // получаем данные, которые выдает апи
                 var data = await response.Content.ReadFromJsonAsync<ValidateSuccessResponse>();
+                // если данные не пустые,
                 if (data != null)
                 {
+                    // собираем ФИО
                     string fullName = string.Join(" ", new[] { data.Surname, data.Name, data.Lastname }
                         .Where(s => !string.IsNullOrWhiteSpace(s)));
 
+                    // если фио пустое пишем айди пользователя, иначе - фио
                     string displayName = string.IsNullOrWhiteSpace(fullName) ? $"Пользователь #{data.UserId}" : fullName;
 
+                    //если у пользователя нет фото, то загружаем placeholder
                     string photoUrl = !string.IsNullOrWhiteSpace(data.PhotoPath)
                         ? $"https://localhost:7156/{data.PhotoPath.TrimStart('/')}"
                         : $"https://ui-avatars.com{Uri.EscapeDataString(displayName)}&background=00518F&color=fff&size=150";
-
+                        
+                    //выводим содержимое ответа в блок с ответом
                     LastScan = new ScanResultViewModel
                     {
                         IsAllowed = data.Response,
@@ -278,9 +306,12 @@
                     };
                 }
             }
+            //если запрос вернул не 200 OK
             else
             {
+                // читаем ответ
                 var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>();
+                //выводим ответ
                 LastScan = new ScanResultViewModel
                 {
                     IsAllowed = false,
@@ -295,8 +326,10 @@
                 };
             }
         }
+        //если произошло исключение
         catch (Exception ex)
         {
+            //пишем, что ошибка соединения с апи
             LastScan = new ScanResultViewModel
             {
                 IsAllowed = false,
@@ -310,12 +343,13 @@
         }
     }
 
+    //перевод из системных значений
     private string TranslateRole(string? role) => role switch
     {
         "Student" => "Студент",
         "Staff" => "Сотрудник",
         "Teacher" => "Преподаватель",
-        _ => string.IsNullOrWhiteSpace(role) ? "Пользователь" : role
+        _ => string.IsNullOrWhiteSpace(role) ? "НЕИЗВЕСТНАЯ РОЛЬ" : role
     };
 
     private async Task Logout()
