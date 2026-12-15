@@ -197,6 +197,8 @@ namespace qrcoded.Controllers
                     throw new NullReferenceException("кабинет не найден");
                 }
 
+                newLog.CabinetId = tokenRequestDTO.CabinetId;
+
                 string[] parts = tokenRequestDTO.Token.Split(':');
 
                 if (parts.Length != 3)
