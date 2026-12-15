@@ -124,6 +124,9 @@ namespace qrcoded.Controllers
             // Генерируем 4-значный код (если подключите SMTP — отправляйте его здесь на dto.Email)
             string code = new Random().Next(1000, 9999).ToString();
 
+            Mail MailHandler = new Mail();
+            Mail.SendMessage($"код подтверждения смены пароля в сервисе QRCODED: {code}", user.Email);
+
             return Ok(new { code = code, detail = "Код сформирован" });
         }
 
