@@ -65,6 +65,7 @@
                                 <th>Дата и время</th>
                                 <th>ФИО пользователя</th>
                                 <th>Группа / Отделение</th>
+                                <th>Объект</th>
                                 <th>Статус</th>
                                 <th>Примечание</th>
                             </tr>
@@ -76,6 +77,7 @@
                                     <td class="text-corp-gray">@log.Timestamp.ToString("dd.MM.yyyy HH:mm:ss")</td>
                                     <td class="fw-semibold" style="color: #00518F;">@log.FullName</td>
                                     <td>@log.GroupName</td>
+                                    <td>@log.Object</td>
                                     <td>
                                         @if (log.IsAllowed)
                                         {
@@ -340,6 +342,7 @@
                             Timestamp = l.DateOfAction,
                             FullName = user?.FullName ?? $"Пользователь #{l.UserId}",
                             GroupName = user?.GroupName ?? "—",
+                            Object = string.IsNullOrWhiteSpace(l.CabinetId) ? "—" : l.CabinetId,
                             IsAllowed = l.Action != null && l.Action.Contains("успешно", StringComparison.OrdinalIgnoreCase),
                             Comment = l.Action ?? "Без примечания"
                         });
@@ -504,6 +507,7 @@
         public int Id { get; set; }
         public int UserId { get; set; }
         public DateTime DateOfAction { get; set; }
+        public string? CabinetId { get; set; }
         public string Action { get; set; } = string.Empty;
     }
 
@@ -512,6 +516,7 @@
         public DateTime Timestamp { get; set; }
         public string FullName { get; set; } = string.Empty;
         public string GroupName { get; set; } = string.Empty;
+        public string Object { get; set; } = string.Empty;
         public bool IsAllowed { get; set; }
         public string Comment { get; set; } = string.Empty;
     }
