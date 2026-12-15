@@ -261,6 +261,7 @@ namespace qrcoded.Controllers
                         Group = user.Group,
                         BirthDate = user.DateOfBirth,
                         Role = user.Role.ToString(),
+                        PhotoPath = user.PathToFaceImage,
                         Date = DateTime.Now
 
 
