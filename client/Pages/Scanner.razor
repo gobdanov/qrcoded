@@ -103,7 +103,7 @@
                                 <!-- Основная информация из таблицы БД -->
                                 <div class="border-top pt-3 mt-2">
                                     <div class="row mb-2">
-                                        <div class="col-5 small text-corp-gray">Группа / Кафедра:</div>
+                                        <div class="col-5 small text-corp-gray">Группа / Отделение:</div>
                                         <div class="col-7 small fw-semibold" style="color: #00518F;">@LastScan.GroupName</div>
                                     </div>
                                     <div class="row mb-2">
@@ -180,7 +180,7 @@
                 var authRes = await Http.PostAsJsonAsync("api/User/Authorization", new
                 {
                     email = "nblsldcv@gmail.com",
-                    password = "123"
+                    password = "1234"
                 });
 
                 if (authRes.IsSuccessStatusCode)
@@ -241,6 +241,10 @@
 
                     string displayName = string.IsNullOrWhiteSpace(fullName) ? $"Пользователь #{data.UserId}" : fullName;
 
+                    string photoUrl = !string.IsNullOrWhiteSpace(data.PhotoPath)
+                        ? $"https://localhost:7156/{data.PhotoPath.TrimStart('/')}"
+                        : $"https://ui-avatars.com{Uri.EscapeDataString(displayName)}&background=00518F&color=fff&size=150";
+
                     LastScan = new ScanResultViewModel
                     {
                         IsAllowed = data.Response,
@@ -249,7 +253,7 @@
                         RoleName = TranslateRole(data.Role),
                         GroupName = string.IsNullOrWhiteSpace(data.Group) ? "Не указана" : data.Group,
                         BirthDate = data.BirthDate,
-                        PhotoUrl = $"https://ui-avatars.com{Uri.EscapeDataString(displayName)}&background=00518F&color=fff&size=150",
+                        PhotoUrl = photoUrl,
                         ScanTime = data.Date == default ? DateTime.Now : data.Date,
                         Comment = string.Empty
                     };
@@ -323,6 +327,7 @@
         public DateTime BirthDate { get; set; }
         public string Role { get; set; } = string.Empty;
         public DateTime Date { get; set; }
+        public string? PhotoPath { get; set; }
     }
 
     private class ProblemDetailsResponse
