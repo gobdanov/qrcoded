@@ -172,7 +172,6 @@
     </div>
 </div>
 
-//
 <!-- МОДАЛЬНОЕ ОКНО: ПРОСМОТР QR-КОДА ПОЛЬЗОВАТЕЛЯ -->
 @if (SelectedUserForQr != null)
 {
@@ -263,22 +262,17 @@
 @code {
     private string ActiveTab = "logs";
 
-    // Фильтры логов
     private string LogSearchQuery = string.Empty;
     private string LogStatusFilter = "all";
 
-    // Поиск пользователей
     private string UserSearchQuery = string.Empty;
 
-    // Модалка QR
     private AdminUserModel? SelectedUserForQr;
     private string? SelectedUserQrBase64;
 
-    // Модалка редактирования БД
     private AdminUserModel? EditingUser;
     private bool IsNewUser = false;
 
-    // Данные из БД
     private List<AdminUserModel> Users = new();
     private List<AccessLogModel> Logs = new();
     private string? ErrorMessage;
@@ -293,7 +287,7 @@
     {
         try
         {
-            var response = await Http.GetAsync("api/User/GetAllUsers");
+            var response = await Http.GetAsync("https://localhost:7156/api/User/GetAllUsers");
             if (response.IsSuccessStatusCode)
             {
                 var listUsers = await response.Content.ReadFromJsonAsync<List<UserApiDto>>();
@@ -330,7 +324,7 @@
     {
         try
         {
-            var response = await Http.GetAsync("api/Logs/GetLogs");
+            var response = await Http.GetAsync("https://localhost:7156/api/Logs/GetLogs");
             if (response.IsSuccessStatusCode)
             {
                 var listLogs = await response.Content.ReadFromJsonAsync<List<LogApiDto>>();
@@ -429,7 +423,6 @@
 
         if (IsNewUser)
         {
-            // Разбиваем ФИО на Фамилию, Имя и Отчество для модели Users
             var fioParts = EditingUser.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             string surname = fioParts.Length > 0 ? fioParts[0] : "";
             string name = fioParts.Length > 1 ? fioParts[1] : "";
@@ -441,7 +434,7 @@
                 Name = name,
                 Lastname = lastname,
                 Email = EditingUser.Login,
-                PasswordHash = "1234", // Временный пароль по умолчанию (API сам захеширует его в RegDebug)
+                PasswordHash = "1234",
                 Group = EditingUser.GroupName,
                 DateOfBirth = EditingUser.BirthDate,
                 SystemRole = EditingUser.Role,
@@ -450,10 +443,10 @@
 
             try
             {
-                var response = await Http.PostAsJsonAsync("api/User/RegDebug", newUserPayload);
+                var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/RegDebug", newUserPayload);
                 if (response.IsSuccessStatusCode)
                 {
-                    await LoadUsersAsync(); // Перезагружаем актуальный список с ID из базы
+                    await LoadUsersAsync();
                 }
                 else
                 {
@@ -492,7 +485,6 @@
         Nav.NavigateTo("/login");
     }
 
-    // DTO для безопасного чтения JSON от API без конфликтов типов
     private class UserApiDto
     {
         public int Id { get; set; }
@@ -502,8 +494,8 @@
         public string? Email { get; set; }
         public string? Group { get; set; }
         public DateTime DateOfBirth { get; set; }
-        public int Role { get; set; }        // RoleEnum: 0 = Student, 1 = Staff, 2 = Teacher
-        public int SystemRole { get; set; }  // SystemRoleEnum: 0 = User, 1 = Admin, 2 = Scanner
+        public int Role { get; set; }
+        public int SystemRole { get; set; }
     }
 
 
