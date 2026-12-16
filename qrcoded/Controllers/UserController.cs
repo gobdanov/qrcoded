@@ -122,20 +122,7 @@ namespace qrcoded.Controllers
                 return Problem(detail: $"{ex.Message}", statusCode: 500);
             }
         }
-
-        /// <summary>
-        /// Модель передачи данных (DTO) для обновления информации о пользователе.
-        /// </summary>
-        public class UpdateUserDTO
-        {
-            public string Surname { get; set; } = string.Empty;
-            public string Name { get; set; } = string.Empty;
-            public string Lastname { get; set; } = string.Empty;
-            public string Group { get; set; } = string.Empty;
-            public DateTime DateOfBirth { get; set; }
-            public string Email { get; set; } = string.Empty;
-            public int Role { get; set; }
-        }
+        
 
         /// <summary>
         /// Авторизация пользователя по адресу электронной почты и паролю.
