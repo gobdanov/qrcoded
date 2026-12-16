@@ -47,6 +47,97 @@ namespace qrcoded.Controllers
         }
 
         /// <summary>
+        /// Обновление данных существующего пользователя в базе данных.
+        /// </summary>
+        /// <param name="id">Уникальный идентификатор редактируемого пользователя.</param>
+        /// <param name="dto">Объект с обновленными данными пользователя (ФИО, группа, дата рождения, Email, роль).</param>
+        /// <returns>Обновленный объект пользователя.</returns>
+        /// <response code="200">Данные пользователя успешно обновлены.</response>
+        /// <response code="404">Пользователь с указанным идентификатором не найден.</response>
+        /// <response code="500">Внутренняя ошибка сервера при сохранении изменений в базе данных.</response>
+        [HttpPut]
+        [Route("UpdateUser/{id}")]
+        public ActionResult UpdateUser(int id, [FromBody] UpdateUserDTO dto)
+        {
+            try
+            {
+                var user = _appDb.Users.FirstOrDefault(x => x.Id == id);
+                if (user == null)
+                {
+                    return NotFound(new { detail = "Пользователь с указанным ID не найден" });
+                }
+
+                user.Surname = dto.Surname;
+                user.Name = dto.Name;
+                user.Lastname = dto.Lastname;
+                user.Group = dto.Group;
+                user.DateOfBirth = dto.DateOfBirth;
+                user.Email = dto.Email;
+                user.Role = (common.Models.Users.RoleEnum)dto.Role;
+
+                _appDb.SaveChanges();
+
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                return Problem(detail: $"{ex.Message}", statusCode: 500);
+            }
+        }
+
+        /// <summary>
+        /// Удаление пользователя и связанных с ним записей доступа из базы данных по идентификатору.
+        /// </summary>
+        /// <param name="id">Уникальный идентификатор удаляемого пользователя.</param>
+        /// <returns>Сообщение об успешном удалении.</returns>
+        /// <response code="200">Пользователь успешно удален из базы данных.</response>
+        /// <response code="404">Пользователь с указанным идентификатором не найден.</response>
+        /// <response code="500">Ошибка при удалении пользователя (например, нарушение ограничений целостности БД).</response>
+        [HttpDelete]
+        [Route("DeleteUser/{id}")]
+        public ActionResult DeleteUser(int id)
+        {
+            try
+            {
+                var user = _appDb.Users.FirstOrDefault(x => x.Id == id);
+                if (user == null)
+                {
+                    return NotFound(new { detail = "Пользователь с указанным ID не найден" });
+                }
+
+                // Удаляем связанные права доступа к кабинетам, чтобы избежать ошибки внешнего ключа
+                var accesses = _appDb.AccessToCabinet.Where(x => x.IdUser == id).ToList();
+                if (accesses.Any())
+                {
+                    _appDb.AccessToCabinet.RemoveRange(accesses);
+                }
+
+                _appDb.Users.Remove(user);
+                _appDb.SaveChanges();
+
+                return Ok(new { detail = "Пользователь успешно удален" });
+            }
+            catch (Exception ex)
+            {
+                return Problem(detail: $"{ex.Message}", statusCode: 500);
+            }
+        }
+
+        /// <summary>
+        /// Модель передачи данных (DTO) для обновления информации о пользователе.
+        /// </summary>
+        public class UpdateUserDTO
+        {
+            public string Surname { get; set; } = string.Empty;
+            public string Name { get; set; } = string.Empty;
+            public string Lastname { get; set; } = string.Empty;
+            public string Group { get; set; } = string.Empty;
+            public DateTime DateOfBirth { get; set; }
+            public string Email { get; set; } = string.Empty;
+            public int Role { get; set; }
+        }
+
+        /// <summary>
         /// Авторизация пользователя по адресу электронной почты и паролю.
         /// </summary>
         /// <param name="userLoginDTO">Данные для входа (Email и пароль).</param>
@@ -195,8 +286,7 @@ namespace qrcoded.Controllers
 
 
         /// <summary>
-        /// Проверка подлинности QR-токена, срока его жизни (не более 15 сек) и прав доступа пользователя к кабинету.
-        /// Автоматически записывает результат попытки прохода в таблицу логов.
+        /// Проверка подлинности QR-токена, срока его жизни и прав доступа пользователя к кабинету, записывает результат попытки таблицу логов.
         /// </summary>
         /// <param name="tokenRequestDTO">Токен из QR-кода и идентификатор проверяемого кабинета.</param>
         /// <returns>Информация о пользователе и разрешение прохода при успешной проверке.</returns>
