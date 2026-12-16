@@ -274,6 +274,7 @@ namespace qrcoded.Controllers
         [Route("ValidateToken")]
         public ActionResult ValidateToken([FromBody] TokenRequestDTO tokenRequestDTO)
         {
+            common.Models.Users user = new common.Models.Users();
             Log newLog = new Log
             {
                 DateOfAction = DateTime.Now,
@@ -307,7 +308,7 @@ namespace qrcoded.Controllers
                 string signature = parts[2];
 
                 //поиск пользователя по айди из токена
-                common.Models.Users user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
+                user = _appDb.Users.Where(x => x.Id == id).FirstOrDefault();
 
                 if (user == null)
                 {
@@ -367,6 +368,7 @@ namespace qrcoded.Controllers
                     {
                         response = true,
                         detail = "Токен успешно подтвержден",
+                        message = "",
                         userId = user.Id,
                         Name = user.Name,
                         Lastname = user.Lastname,
@@ -376,54 +378,112 @@ namespace qrcoded.Controllers
                         Role = user.Role.ToString(),
                         PhotoPath = user.PathToFaceImage,
                         Date = DateTime.Now
-
-
                     });
                 }
                 else
                 {
                     newLog.Action = "Проход заблокирован";
-                    return Problem(
-                    title: "Пользователь не был авторизован",
-                    detail: "Токен не был подтвержден",
-                    statusCode: 401);
+                    newLog.Description = "Токен не был подтвержден";
+                    return StatusCode(401, new
+                    {
+                        response = false,
+                        detail = "Токен не был подтвержден",
+                        message = "",
+                        userId = user.Id,
+                        Name = user.Name,
+                        Lastname = user.Lastname,
+                        Surname = user.Surname,
+                        Group = user.Group,
+                        BirthDate = user.DateOfBirth,
+                        Role = user.Role.ToString(),
+                        PhotoPath = user.PathToFaceImage,
+                        Date = DateTime.Now
+                    });
                 }
             }
             catch (FormatException ex)
             {
                 newLog.Action = "Проход заблокирован";
                 newLog.Description = "Токен имел неверный формат";
-                return Problem(
-                    title: "Токен имеет неверный формат",
-                    detail: "Токен, отправленный пользователем, имеет неверный формат. формат: <id пользователя>:<кол-во сек с 1979>:<соль>",
-                    statusCode: 404);
+
+                return StatusCode(404, new
+                {
+                    response = false,
+                    detail = "Токен имеет неверный формат",
+                    message = "Токен, отправленный пользователем, имеет неверный формат. формат: <id пользователя>:<кол-во сек с 1979>:<соль>",
+                    userId = user.Id,
+                    Name = user.Name,
+                    Lastname = user.Lastname,
+                    Surname = user.Surname,
+                    Group = user.Group,
+                    BirthDate = user.DateOfBirth,
+                    Role = user.Role.ToString(),
+                    PhotoPath = user.PathToFaceImage,
+                    Date = DateTime.Now
+                });
             }
             catch (TimeoutException ex)
             {
                 newLog.Action = "Проход заблокирован";
                 newLog.Description = "Время действия токена вышло";
-                return Problem(
-                    title: "Время действия токена вышло",
-                    detail: "Время, с того момента, когда токен был создан превысило 15 секунд",
-                    statusCode: 422);
+
+                return StatusCode(422, new
+                {
+                    response = false,
+                    detail = "Время действия токена вышло",
+                    message = "Время, с того момента, когда токен был создан превысило 15 секунд",
+                    userId = user.Id,
+                    Name = user.Name,
+                    Lastname = user.Lastname,
+                    Surname = user.Surname,
+                    Group = user.Group,
+                    BirthDate = user.DateOfBirth,
+                    Role = user.Role.ToString(),
+                    PhotoPath = user.PathToFaceImage,
+                    Date = DateTime.Now
+                });
             }
             catch (NullReferenceException ex)
             {
                 newLog.Action = "Проход заблокирован";
                 newLog.Description = "Пользователь или кабинет не найден";
-                return Problem(
-                    title: "Пользователь или кабинет не найден",
-                    detail: "Пользователь или кабинет с айди, указанным в токене, не найден",
-                    statusCode: 404);
+
+                return StatusCode(404, new
+                {
+                    response = false,
+                    detail = "Пользователь или кабинет не найден",
+                    message = "Пользователь или кабинет с айди, указанным в токене, не найден",
+                    userId = user.Id,
+                    Name = user.Name,
+                    Lastname = user.Lastname,
+                    Surname = user.Surname,
+                    Group = user.Group,
+                    BirthDate = user.DateOfBirth,
+                    Role = user.Role.ToString(),
+                    PhotoPath = user.PathToFaceImage,
+                    Date = DateTime.Now
+                });
             }
             catch (Exception ex)
             {
                 newLog.Action = "Проход заблокирован";
                 newLog.Description = $"{ex.Message}";
-                return Problem(
-                    title: $"{ex.Message}",
-                    detail: "ОШИБКА",
-                    statusCode: 500);
+
+                return StatusCode(500, new
+                {
+                    response = false,
+                    detail = "Произошла ошибка",
+                    message = $"{ex.Message}",
+                    userId = user.Id,
+                    Name = user.Name,
+                    Lastname = user.Lastname,
+                    Surname = user.Surname,
+                    Group = user.Group,
+                    BirthDate = user.DateOfBirth,
+                    Role = user.Role.ToString(),
+                    PhotoPath = user.PathToFaceImage,
+                    Date = DateTime.Now
+                });
             }
             finally
             {

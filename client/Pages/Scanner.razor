@@ -162,7 +162,7 @@
     //отображает последнее сканирование. правый столбец на странице
     private ScanResultViewModel? LastScan;
 
-    
+
     // переопределяем метод BLAZOR, который выполняется после загрузки всей страницы
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -199,7 +199,7 @@
     }
 
     /*
-     private async Task SimulateScan()
+    private async Task SimulateScan()
     {
         try
         {
@@ -214,7 +214,7 @@
                 {
                     email = "nblsldcv@gmail.com",
                     password = "1234"
-                });
+                    });
 
                 if (authRes.IsSuccessStatusCode)
                 {
@@ -225,7 +225,7 @@
                         {
                             UserId = auth.Id,
                             SecretKey = auth.SecretKey
-                        });
+                            });
 
                         if (genRes.IsSuccessStatusCode)
                         {
@@ -234,18 +234,18 @@
                             {
                                 await OnQrScanned(tokenData.Token);
                                 return;
+                                }
                             }
                         }
                     }
                 }
             }
-        }
         catch { }
 
         await OnQrScanned("1:1700000000:test_signature");
-    }
-     
-    
+        }
+
+
 
     private class TestUserDto { public int Id { get; set; } }
     private class TestAuthDto { public int Id { get; set; } public string SecretKey { get; set; } = ""; }
@@ -291,7 +291,7 @@
                     string photoUrl = !string.IsNullOrWhiteSpace(data.PhotoPath)
                         ? $"https://localhost:7156/{data.PhotoPath.TrimStart('/')}"
                         : $"https://ui-avatars.com{Uri.EscapeDataString(displayName)}&background=00518F&color=fff&size=150";
-                        
+
                     //выводим содержимое ответа в блок с ответом
                     LastScan = new ScanResultViewModel
                     {
@@ -311,19 +311,22 @@
             else
             {
                 // читаем ответ
-                var problem = await response.Content.ReadFromJsonAsync<ProblemDetailsResponse>();
+                var problem = await response.Content.ReadFromJsonAsync<ValidateSuccessResponse>();
+
+                string fullName = string.Join(" ", new[] { problem.Surname, problem.Name, problem.Lastname });
+
                 //выводим ответ
                 LastScan = new ScanResultViewModel
                 {
                     IsAllowed = false,
-                    UserId = parsedUserId,
-                    FullName = parsedUserId > 0 ? $"Пользователь #{parsedUserId}" : "Неизвестный пропуск",
+                    UserId = problem.UserId,
+                    FullName = parsedUserId > 0 ? fullName : "Неизвестный пропуск",
                     RoleName = "Отказ",
-                    GroupName = "—",
-                    BirthDate = DateTime.MinValue,
+                    GroupName = problem.Group,
+                    BirthDate = problem.BirthDate,
                     PhotoUrl = "https://ui-avatars.com",
                     ScanTime = DateTime.Now,
-                    Comment = problem?.Detail ?? problem?.Title ?? "QR-код недействителен или устарел"
+                    Comment = problem?.Detail ?? problem?.Detail ?? "QR-код недействителен или устарел"
                 };
             }
         }
