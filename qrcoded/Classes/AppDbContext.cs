@@ -40,16 +40,6 @@ namespace qrcoded.Classes
                 HasOne<Users>()
                 .WithMany()
                 .HasForeignKey(x => x.IdUser);
-
-            modelBuilder.Entity<Log>().
-                HasOne<Users>()
-                .WithMany()
-                .HasForeignKey(x => x.UserId);
-
-            modelBuilder.Entity<Log>().
-                HasOne<common.Models.Object>()
-                .WithMany()
-                .HasForeignKey(x => x.CabinetId);
         }
 
         public DbSet<AccessToCabinet> AccessToCabinet { get; set; }
