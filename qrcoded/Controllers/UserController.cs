@@ -259,18 +259,6 @@ namespace qrcoded.Controllers
             return Ok(new { detail = "Пароль успешно обновлён" });
         }
 
-        // Простые DTO-классы (можно положить в common.Models.DTO или внизу UserController.cs)
-        public class ResetEmailDTO
-        {
-            public string Email { get; set; } = string.Empty;
-        }
-
-        public class ResetPasswordDTO
-        {
-            public string Email { get; set; } = string.Empty;
-            public string NewPassword { get; set; } = string.Empty;
-        }
-
 
         /// <summary>
         /// Проверка подлинности QR-токена, срока его жизни и прав доступа пользователя к кабинету, записывает результат попытки таблицу логов.
