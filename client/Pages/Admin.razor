@@ -2,6 +2,8 @@
 @layout AuthLayout
 @using QRCoder
 @using System.Net.Http.Json
+@using client.Models
+@using client.Models.DTO
 @inject NavigationManager Nav
 @inject HttpClient Http
 
@@ -410,6 +412,14 @@
         _ => "Студент"
     };
 
+    private int GetRoleId(string roleName) => roleName switch
+    {
+        "Студент" => 0,
+        "Сотрудник" => 1,
+        "Преподаватель" => 2,
+        _ => 0
+    };
+
     private void OpenEditUserModal(AdminUserModel user)
     {
         IsNewUser = false;
@@ -428,13 +438,13 @@
     {
         if (EditingUser == null || string.IsNullOrWhiteSpace(EditingUser.FullName)) return;
 
+        var fioParts = EditingUser.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string surname = fioParts.Length > 0 ? fioParts[0] : "";
+        string name = fioParts.Length > 1 ? fioParts[1] : "";
+        string lastname = fioParts.Length > 2 ? fioParts[2] : "";
+
         if (IsNewUser)
         {
-            var fioParts = EditingUser.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            string surname = fioParts.Length > 0 ? fioParts[0] : "";
-            string name = fioParts.Length > 1 ? fioParts[1] : "";
-            string lastname = fioParts.Length > 2 ? fioParts[2] : "";
-
             var newUserPayload = new
             {
                 Surname = surname,
@@ -444,7 +454,7 @@
                 PasswordHash = "1234",
                 Group = EditingUser.GroupName,
                 DateOfBirth = EditingUser.BirthDate,
-                SystemRole = EditingUser.Role,
+                Role = GetRoleId(EditingUser.Role),
                 PathToFaceImage = "default.png"
             };
 
@@ -467,14 +477,33 @@
         }
         else
         {
-            var existing = Users.FirstOrDefault(u => u.Id == EditingUser.Id);
-            if (existing != null)
+            var updatePayload = new
             {
-                existing.FullName = EditingUser.FullName;
-                existing.Role = EditingUser.Role;
-                existing.GroupName = EditingUser.GroupName;
-                existing.BirthDate = EditingUser.BirthDate;
-                existing.Login = EditingUser.Login;
+                Surname = surname,
+                Name = name,
+                Lastname = lastname,
+                Group = EditingUser.GroupName,
+                DateOfBirth = EditingUser.BirthDate,
+                Email = EditingUser.Login,
+                Role = GetRoleId(EditingUser.Role)
+            };
+
+            try
+            {
+                var response = await Http.PutAsJsonAsync($"https://localhost:7156/api/User/UpdateUser/{EditingUser.Id}", updatePayload);
+                if (response.IsSuccessStatusCode)
+                {
+                    await LoadUsersAsync();
+                }
+                else
+                {
+                    var errText = await response.Content.ReadAsStringAsync();
+                    ErrorMessage = $"Не удалось обновить данные ({(int)response.StatusCode}): {errText}";
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Ошибка при обновлении: {ex.Message}";
             }
         }
 
@@ -490,48 +519,5 @@
     private void Logout()
     {
         Nav.NavigateTo("/login");
-    }
-
-    private class UserApiDto
-    {
-        public int Id { get; set; }
-        public string? Name { get; set; }
-        public string? Surname { get; set; }
-        public string? Lastname { get; set; }
-        public string? Email { get; set; }
-        public string? Group { get; set; }
-        public DateTime? DateOfBirth { get; set; }
-        public int? Role { get; set; }
-        public int? SystemRole { get; set; }
-    }
-
-
-    private class LogApiDto
-    {
-        public int Id { get; set; }
-        public int UserId { get; set; }
-        public DateTime DateOfAction { get; set; }
-        public string? CabinetId { get; set; }
-        public string Action { get; set; } = string.Empty;
-    }
-
-    public class AccessLogModel
-    {
-        public DateTime Timestamp { get; set; }
-        public string FullName { get; set; } = string.Empty;
-        public string GroupName { get; set; } = string.Empty;
-        public string Object { get; set; } = string.Empty;
-        public bool IsAllowed { get; set; }
-        public string Comment { get; set; } = string.Empty;
-    }
-
-    public class AdminUserModel
-    {
-        public int Id { get; set; }
-        public string FullName { get; set; } = string.Empty;
-        public string Role { get; set; } = "Студент";
-        public string GroupName { get; set; } = string.Empty;
-        public DateTime? BirthDate { get; set; }
-        public string Login { get; set; } = string.Empty;
     }
 }
