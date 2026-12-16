@@ -135,7 +135,7 @@
                                         <span class="badge" style="background-color: #838382;">@user.Role</span>
                                     </td>
                                     <td>@user.GroupName</td>
-                                    <td>@user.BirthDate.ToString("dd.MM.yyyy")</td>
+                                    <td>@user.BirthDate</td>
                                     <td class="text-corp-gray">@user.Login</td>
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm">
@@ -299,6 +299,10 @@
                 {
                     foreach (var i in listUsers)
                     {
+                        if(i.SystemRole == 2)
+                        {
+                            continue;
+                        }
                         Users.Add(new AdminUserModel
                         {
                             Id = i.Id,
@@ -398,7 +402,7 @@
         };
     }
 
-    private string GetRoleName(int roleId) => roleId switch
+    private string GetRoleName(int? roleId) => roleId switch
     {
         0 => "Студент",
         1 => "Сотрудник",
@@ -496,9 +500,9 @@
         public string? Lastname { get; set; }
         public string? Email { get; set; }
         public string? Group { get; set; }
-        public DateTime DateOfBirth { get; set; }
-        public int Role { get; set; }
-        public int SystemRole { get; set; }
+        public DateTime? DateOfBirth { get; set; }
+        public int? Role { get; set; }
+        public int? SystemRole { get; set; }
     }
 
 
@@ -527,7 +531,7 @@
         public string FullName { get; set; } = string.Empty;
         public string Role { get; set; } = "Студент";
         public string GroupName { get; set; } = string.Empty;
-        public DateTime BirthDate { get; set; }
+        public DateTime? BirthDate { get; set; }
         public string Login { get; set; } = string.Empty;
     }
 }

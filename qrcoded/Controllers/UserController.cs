@@ -371,12 +371,18 @@ namespace qrcoded.Controllers
 
                 //проверяем есть ли доступ у пользователя к кабинету
                 List<AccessToCabinet> ATC = _appDb.AccessToCabinet.Where(x => x.IdUser == user.Id).ToList();
+
+                bool flag = false;
                 foreach (var i in ATC)
                 {
-                    if (i.IdCabinet != tokenRequestDTO.CabinetId)
+                    if (i.IdCabinet == tokenRequestDTO.CabinetId)
                     {
-                        throw new Exception("пользователь не имеет доступа к кабинету");
+                        flag = true;
                     }
+                }
+                if (!flag)
+                {
+                    throw new Exception("пользователь не имеет доступа к кабинету");
                 }
 
                 if (tokenRequestDTO.Token == server_generated_token)
