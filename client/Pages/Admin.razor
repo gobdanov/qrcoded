@@ -2,6 +2,8 @@
 @layout AuthLayout
 @using QRCoder
 @using System.Net.Http.Json
+@using client.Models
+@using client.Models.DTO
 @inject NavigationManager Nav
 @inject HttpClient Http
 
@@ -517,48 +519,5 @@
     private void Logout()
     {
         Nav.NavigateTo("/login");
-    }
-
-    private class UserApiDto
-    {
-        public int Id { get; set; }
-        public string? Name { get; set; }
-        public string? Surname { get; set; }
-        public string? Lastname { get; set; }
-        public string? Email { get; set; }
-        public string? Group { get; set; }
-        public DateTime? DateOfBirth { get; set; }
-        public int? Role { get; set; }
-        public int? SystemRole { get; set; }
-    }
-
-
-    private class LogApiDto
-    {
-        public int Id { get; set; }
-        public int UserId { get; set; }
-        public DateTime DateOfAction { get; set; }
-        public string? CabinetId { get; set; }
-        public string Action { get; set; } = string.Empty;
-    }
-
-    public class AccessLogModel
-    {
-        public DateTime Timestamp { get; set; }
-        public string FullName { get; set; } = string.Empty;
-        public string GroupName { get; set; } = string.Empty;
-        public string Object { get; set; } = string.Empty;
-        public bool IsAllowed { get; set; }
-        public string Comment { get; set; } = string.Empty;
-    }
-
-    public class AdminUserModel
-    {
-        public int Id { get; set; }
-        public string FullName { get; set; } = string.Empty;
-        public string Role { get; set; } = "Студент";
-        public string GroupName { get; set; } = string.Empty;
-        public DateTime? BirthDate { get; set; }
-        public string Login { get; set; } = string.Empty;
     }
 }
