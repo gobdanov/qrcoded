@@ -4,11 +4,21 @@ using qrcoded.Classes;
 
 namespace qrcoded.Controllers
 {
+    /// <summary>
+    /// Контроллер для получения журналов событий (логов) проходов и действий в системе.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class LogsController : ControllerBase
     {
         private AppDbContext _appDb = new AppDbContext();
+        /// <summary>
+        /// Получение полного списка записей из журнала событий (логов).
+        /// </summary>
+        /// <returns>Список объектов <see cref="Log"/>.</returns>
+        /// <response code="200">Список логов успешно получен.</response>
+        /// <response code="500">Внутренняя ошибка сервера при обращении к базе данных.</response>
+        [HttpGet]
         [HttpGet]
         [Route("GetLogs")]
         public ActionResult GetLogs()
@@ -25,3 +35,5 @@ namespace qrcoded.Controllers
         }
     }
 }
+
+

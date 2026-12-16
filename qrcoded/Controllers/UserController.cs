@@ -8,12 +8,22 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace qrcoded.Controllers
 {
+    /// <summary>
+    /// Контроллер для управления пользователями, авторизации, сброса пароля и генерации/валидации QR-токенов.
+    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class UserController : ControllerBase
     {
         private AppDbContext _appDb = new AppDbContext();
 
+        /// <summary>
+        /// Получение списка всех зарегистрированных пользователей системы.
+        /// </summary>
+        /// <returns>Список пользователей <see cref="common.Models.Users"/>.</returns>
+        /// <response code="200">Список пользователей успешно получен.</response>
+        /// <response code="401">Список пользователей пуст или доступ запрещён.</response>
+        /// <response code="500">Внутренняя ошибка сервера.</response>
         [HttpGet]
         [Route("GetAllUsers")]
         public ActionResult GetAllUsers()
@@ -37,11 +47,104 @@ namespace qrcoded.Controllers
         }
 
         /// <summary>
-        /// Авторизация пользователя по email и паролю.
+        /// Обновление данных существующего пользователя в базе данных.
         /// </summary>
-        /// <returns>ID пользователя и секретный ключ.</returns>
+        /// <param name="id">Уникальный идентификатор редактируемого пользователя.</param>
+        /// <param name="dto">Объект с обновленными данными пользователя (ФИО, группа, дата рождения, Email, роль).</param>
+        /// <returns>Обновленный объект пользователя.</returns>
+        /// <response code="200">Данные пользователя успешно обновлены.</response>
+        /// <response code="404">Пользователь с указанным идентификатором не найден.</response>
+        /// <response code="500">Внутренняя ошибка сервера при сохранении изменений в базе данных.</response>
+        [HttpPut]
+        [Route("UpdateUser/{id}")]
+        public ActionResult UpdateUser(int id, [FromBody] UpdateUserDTO dto)
+        {
+            try
+            {
+                var user = _appDb.Users.FirstOrDefault(x => x.Id == id);
+                if (user == null)
+                {
+                    return NotFound(new { detail = "Пользователь с указанным ID не найден" });
+                }
+
+                user.Surname = dto.Surname;
+                user.Name = dto.Name;
+                user.Lastname = dto.Lastname;
+                user.Group = dto.Group;
+                user.DateOfBirth = dto.DateOfBirth;
+                user.Email = dto.Email;
+                user.Role = (common.Models.Users.RoleEnum)dto.Role;
+
+                _appDb.SaveChanges();
+
+                return Ok(user);
+            }
+            catch (Exception ex)
+            {
+                return Problem(detail: $"{ex.Message}", statusCode: 500);
+            }
+        }
+
+        /// <summary>
+        /// Удаление пользователя и связанных с ним записей доступа из базы данных по идентификатору.
+        /// </summary>
+        /// <param name="id">Уникальный идентификатор удаляемого пользователя.</param>
+        /// <returns>Сообщение об успешном удалении.</returns>
+        /// <response code="200">Пользователь успешно удален из базы данных.</response>
+        /// <response code="404">Пользователь с указанным идентификатором не найден.</response>
+        /// <response code="500">Ошибка при удалении пользователя (например, нарушение ограничений целостности БД).</response>
+        [HttpDelete]
+        [Route("DeleteUser/{id}")]
+        public ActionResult DeleteUser(int id)
+        {
+            try
+            {
+                var user = _appDb.Users.FirstOrDefault(x => x.Id == id);
+                if (user == null)
+                {
+                    return NotFound(new { detail = "Пользователь с указанным ID не найден" });
+                }
+
+                // Удаляем связанные права доступа к кабинетам, чтобы избежать ошибки внешнего ключа
+                var accesses = _appDb.AccessToCabinet.Where(x => x.IdUser == id).ToList();
+                if (accesses.Any())
+                {
+                    _appDb.AccessToCabinet.RemoveRange(accesses);
+                }
+
+                _appDb.Users.Remove(user);
+                _appDb.SaveChanges();
+
+                return Ok(new { detail = "Пользователь успешно удален" });
+            }
+            catch (Exception ex)
+            {
+                return Problem(detail: $"{ex.Message}", statusCode: 500);
+            }
+        }
+
+        /// <summary>
+        /// Модель передачи данных (DTO) для обновления информации о пользователе.
+        /// </summary>
+        public class UpdateUserDTO
+        {
+            public string Surname { get; set; } = string.Empty;
+            public string Name { get; set; } = string.Empty;
+            public string Lastname { get; set; } = string.Empty;
+            public string Group { get; set; } = string.Empty;
+            public DateTime DateOfBirth { get; set; }
+            public string Email { get; set; } = string.Empty;
+            public int Role { get; set; }
+        }
+
+        /// <summary>
+        /// Авторизация пользователя по адресу электронной почты и паролю.
+        /// </summary>
+        /// <param name="userLoginDTO">Данные для входа (Email и пароль).</param>
+        /// <returns>ID пользователя, секретный ключ для генерации токенов, системная роль и ФИО.</returns>
         /// <response code="200">Успешная авторизация.</response>
-        /// <response code="404">Пользователь не найден или неверный пароль.</response>
+        /// <response code="401">Пользователь не найден или указан неверный пароль.</response>
+        /// <response code="500">Внутренняя ошибка сервера.</response>
         [HttpPost]
         [Route("Authorization")]
         public ActionResult Authorization([FromBody] UserLoginDTO userLoginDTO)
@@ -72,6 +175,13 @@ namespace qrcoded.Controllers
             }
         }
 
+        /// <summary>
+        /// Отладочная регистрация нового пользователя с хешированием пароля по алгоритму SHA-256.
+        /// </summary>
+        /// <param name="NEW_user">Объект нового пользователя.</param>
+        /// <returns>Созданный объект пользователя с присвоенным ID.</returns>
+        /// <response code="200">Пользователь успешно зарегистрирован.</response>
+        /// <response code="500">Ошибка при сохранении пользователя в базу данных.</response>
         [HttpPost]
         [Route("RegDebug")]
         public ActionResult Reg([FromBody] common.Models.Users NEW_user)
@@ -91,10 +201,11 @@ namespace qrcoded.Controllers
         }
 
         /// <summary>
-        /// Метод, имитирующий генерацию токена на устройстве.
+        /// Генерация временного токена доступа на клиентском устройстве (срок действия — 15 секунд).
         /// </summary>
-        /// <returns>Токен, действующий 15 секунд.</returns>
-        /// <response code="200">Токен сгенерирован.</response>
+        /// <param name="userCreateTokenDTO">ID пользователя и его секретный ключ.</param>
+        /// <returns>Строка токена формата <c>{userId}:{unixSeconds}:{signature}</c>.</returns>
+        /// <response code="200">Токен успешно сгенерирован.</response>
         [HttpPost]
         [Route("GenerateToken")]
         public ActionResult GenerateToken([FromBody] UserCreateTokenDTO userCreateTokenDTO)
@@ -111,6 +222,13 @@ namespace qrcoded.Controllers
             return Ok(new { token = token });
         }
 
+        /// <summary>
+        /// Формирование и отправка 4-значного кода подтверждения на электронную почту для сброса пароля.
+        /// </summary>
+        /// <param name="dto">Объект, содержащий Email пользователя.</param>
+        /// <returns>Сгенерированный код подтверждения и статус отправки.</returns>
+        /// <response code="200">Код успешно сформирован и отправлен на почту.</response>
+        /// <response code="404">Пользователь с указанной почтой не найден.</response>
         [HttpPost]
         [Route("SendResetCode")]
         public ActionResult SendResetCode([FromBody] ResetEmailDTO dto)
@@ -130,6 +248,13 @@ namespace qrcoded.Controllers
             return Ok(new { code = code, detail = "Код сформирован" });
         }
 
+        /// <summary>
+        /// Установка нового пароля пользователя с предварительным хешированием SHA-256.
+        /// </summary>
+        /// <param name="dto">Email пользователя и новый пароль.</param>
+        /// <returns>Сообщение об успешном обновлении пароля.</returns>
+        /// <response code="200">Пароль успешно обновлён.</response>
+        /// <response code="404">Пользователь с указанным Email не найден.</response>
         [HttpPost]
         [Route("ResetPassword")]
         public ActionResult ResetPassword([FromBody] ResetPasswordDTO dto)
@@ -161,13 +286,15 @@ namespace qrcoded.Controllers
 
 
         /// <summary>
-        /// Метод, подтверждающий токен.
+        /// Проверка подлинности QR-токена, срока его жизни и прав доступа пользователя к кабинету, записывает результат попытки таблицу логов.
         /// </summary>
-        /// <returns>Решение о том, валиден ли токен и сообщение.</returns>
-        /// <response code="200">Токен подтвержден.</response>
-        /// <response code="401">Токен не подтвержден.</response>
-        /// <response code="404">Пользователь не найден.</response>
-        /// <response code="200">Токен подтвержден.</response>
+        /// <param name="tokenRequestDTO">Токен из QR-кода и идентификатор проверяемого кабинета.</param>
+        /// <returns>Информация о пользователе и разрешение прохода при успешной проверке.</returns>
+        /// <response code="200">Токен подтвержден, доступ в кабинет разрешён.</response>
+        /// <response code="401">Подпись токена недействительна, доступ запрещён.</response>
+        /// <response code="404">Неверный формат токена, либо пользователь/кабинет не найдены.</response>
+        /// <response code="422">Время действия токена истекло (прошло более 15 секунд).</response>
+        /// <response code="500">У пользователя нет прав доступа к кабинету или произошла внутренняя ошибка.</response>
         [HttpPost]
         [Route("ValidateToken")]
         public ActionResult ValidateToken([FromBody] TokenRequestDTO tokenRequestDTO)
