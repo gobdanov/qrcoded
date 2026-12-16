@@ -216,7 +216,7 @@ namespace qrcoded.Controllers
                 newLog.UserId = user.Id;
 
                 //поиск кабинета по айди из запроса
-                Cabinet cab = _appDb.Cabinet.Where(x => x.Id == tokenRequestDTO.CabinetId).FirstOrDefault();
+                common.Models.Object cab = _appDb.Objects.Where(x => x.Id == tokenRequestDTO.CabinetId).FirstOrDefault();
 
                 if (cab == null)
                 {
@@ -284,6 +284,7 @@ namespace qrcoded.Controllers
             catch (FormatException ex)
             {
                 newLog.Action = "Проход заблокирован";
+                newLog.Description = "Токен имел неверный формат";
                 return Problem(
                     title: "Токен имеет неверный формат",
                     detail: "Токен, отправленный пользователем, имеет неверный формат. формат: <id пользователя>:<кол-во сек с 1979>:<соль>",
@@ -292,6 +293,7 @@ namespace qrcoded.Controllers
             catch (TimeoutException ex)
             {
                 newLog.Action = "Проход заблокирован";
+                newLog.Description = "Время действия токена вышло";
                 return Problem(
                     title: "Время действия токена вышло",
                     detail: "Время, с того момента, когда токен был создан превысило 15 секунд",
@@ -300,6 +302,7 @@ namespace qrcoded.Controllers
             catch (NullReferenceException ex)
             {
                 newLog.Action = "Проход заблокирован";
+                newLog.Description = "Пользователь или кабинет не найден";
                 return Problem(
                     title: "Пользователь или кабинет не найден",
                     detail: "Пользователь или кабинет с айди, указанным в токене, не найден",
@@ -308,6 +311,7 @@ namespace qrcoded.Controllers
             catch (Exception ex)
             {
                 newLog.Action = "Проход заблокирован";
+                newLog.Description = $"{ex.Message}";
                 return Problem(
                     title: $"{ex.Message}",
                     detail: "ОШИБКА",
@@ -317,7 +321,7 @@ namespace qrcoded.Controllers
             {
                 if (newLog.UserId > 0 && newLog.UserId!=null)
                 {
-                    _appDb.Log.Add(newLog);
+                    _appDb.Logs.Add(newLog);
                     _appDb.SaveChanges();
                 }
             }

@@ -1,6 +1,6 @@
 ﻿namespace common.Models
 {
-    public class Cabinet
+    public class Object
     {
         public string Id { get; set; }
     }

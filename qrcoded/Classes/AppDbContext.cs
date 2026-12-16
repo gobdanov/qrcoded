@@ -32,7 +32,7 @@ namespace qrcoded.Classes
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<AccessToCabinet>().
-                HasOne<Cabinet>()
+                HasOne<common.Models.Object>()
                 .WithMany()
                 .HasForeignKey(x=>x.IdCabinet);
 
@@ -47,14 +47,14 @@ namespace qrcoded.Classes
                 .HasForeignKey(x => x.UserId);
 
             modelBuilder.Entity<Log>().
-                HasOne<Cabinet>()
+                HasOne<common.Models.Object>()
                 .WithMany()
                 .HasForeignKey(x => x.CabinetId);
         }
 
         public DbSet<AccessToCabinet> AccessToCabinet { get; set; }
-        public DbSet<Cabinet> Cabinet { get; set; }
-        public DbSet<Log> Log { get; set; }
+        public DbSet<common.Models.Object> Objects { get; set; }
+        public DbSet<Log> Logs { get; set; }
         public DbSet<Users> Users { get; set; }
     }
 }

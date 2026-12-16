@@ -42,7 +42,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Models\AccessToCabinet.cs" />
-    <Compile Include="Models\Cabinet.cs" />
+    <Compile Include="Models\Object.cs" />
     <Compile Include="Models\DTO\TokenRequestDTO.cs" />
     <Compile Include="Models\DTO\UserCreateTokenDTO.cs" />
     <Compile Include="Models\DTO\UserLoginDTO.cs" />

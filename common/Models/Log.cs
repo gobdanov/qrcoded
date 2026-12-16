@@ -8,6 +8,7 @@ namespace common.Models
         public int UserId { get; set; }
         public string CabinetId { get; set; }
         public string Action { get; set; }
+        public string Description { get; set; } = null;
         public DateTime DateOfAction { get; set; }
     }
 }

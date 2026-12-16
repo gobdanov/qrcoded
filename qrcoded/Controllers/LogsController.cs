@@ -15,7 +15,7 @@ namespace qrcoded.Controllers
         {
             try
             {
-                List<Log> listLog = _appDb.Log.ToList();
+                List<Log> listLog = _appDb.Logs.ToList();
                 return Ok(listLog);
             }
             catch(Exception ex)
