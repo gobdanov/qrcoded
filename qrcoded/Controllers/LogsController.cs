@@ -19,7 +19,6 @@ namespace qrcoded.Controllers
         /// <response code="200">Список логов успешно получен.</response>
         /// <response code="500">Внутренняя ошибка сервера при обращении к базе данных.</response>
         [HttpGet]
-        [HttpGet]
         [Route("GetLogs")]
         public ActionResult GetLogs()
         {

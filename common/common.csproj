@@ -42,6 +42,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Models\AccessToCabinet.cs" />
+    <Compile Include="Models\DTO\ResetEmailDTO.cs" />
+    <Compile Include="Models\DTO\ResetPasswordDTO.cs" />
     <Compile Include="Models\DTO\UpdateUserDTO.cs" />
     <Compile Include="Models\Object.cs" />
     <Compile Include="Models\DTO\TokenRequestDTO.cs" />
