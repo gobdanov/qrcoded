@@ -2,6 +2,8 @@
 @layout AuthLayout
 @using QRCoder
 @using System.Net.Http.Json
+@using System.Text
+@using System.Security.Cryptography
 @using client.Classes
 @implements IDisposable
 @inject HttpClient Http
@@ -127,6 +129,9 @@
 
         try
         {
+
+            /*
+            
             var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/GenerateToken", new
             {
                 UserId = userId.Value,
@@ -146,6 +151,26 @@
                     QrImageBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
                 }
             }
+
+             */
+
+            //генерация токена
+            DateTime now = DateTime.Now;
+
+            long seconds = new DateTimeOffset(now.ToUniversalTime()).ToUnixTimeSeconds();
+
+            string signature = ComputeSHA256forSignature(userId.ToString() + ":" + seconds.ToString() + ":" + secretKey);
+
+            string token = $"{userId}:{seconds}:{signature}";
+
+            LastUpdated = DateTime.Now;
+            using var qrGenerator = new QRCodeGenerator();
+            using var qrCodeData = qrGenerator.CreateQrCode(token, QRCodeGenerator.ECCLevel.Q);
+            using var qrCode = new PngByteQRCode(qrCodeData);
+
+            byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
+            QrImageBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
+
         }
         catch
         {
@@ -162,5 +187,16 @@
     public void Dispose()
     {
         _timer?.Dispose();
+    }
+
+    private static string SecretKey3 = "h88675+w93v57b1245h7w61q2v45+587b24+5689gsjrotpeajgoriwaji34b64597n54+66w3+6ysugrfg3rf34";
+    public static string ComputeSHA256forSignature(string stroke)
+    {
+        byte[] secretKeyBytes = Encoding.UTF8.GetBytes(SecretKey3);
+        byte[] strokeBytes = Encoding.UTF8.GetBytes(stroke);
+
+        byte[] hashBytes = HMACSHA256.HashData(strokeBytes, secretKeyBytes);
+
+        return Convert.ToBase64String(hashBytes);
     }
 }
