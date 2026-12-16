@@ -410,6 +410,14 @@
         _ => "Студент"
     };
 
+    private int GetRoleId(string roleName) => roleName switch
+    {
+        "Студент" => 0,
+        "Сотрудник" => 1,
+        "Преподаватель" => 2,
+        _ => 0
+    };
+
     private void OpenEditUserModal(AdminUserModel user)
     {
         IsNewUser = false;
@@ -428,13 +436,13 @@
     {
         if (EditingUser == null || string.IsNullOrWhiteSpace(EditingUser.FullName)) return;
 
+        var fioParts = EditingUser.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        string surname = fioParts.Length > 0 ? fioParts[0] : "";
+        string name = fioParts.Length > 1 ? fioParts[1] : "";
+        string lastname = fioParts.Length > 2 ? fioParts[2] : "";
+
         if (IsNewUser)
         {
-            var fioParts = EditingUser.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            string surname = fioParts.Length > 0 ? fioParts[0] : "";
-            string name = fioParts.Length > 1 ? fioParts[1] : "";
-            string lastname = fioParts.Length > 2 ? fioParts[2] : "";
-
             var newUserPayload = new
             {
                 Surname = surname,
@@ -444,7 +452,7 @@
                 PasswordHash = "1234",
                 Group = EditingUser.GroupName,
                 DateOfBirth = EditingUser.BirthDate,
-                SystemRole = EditingUser.Role,
+                Role = GetRoleId(EditingUser.Role),
                 PathToFaceImage = "default.png"
             };
 
@@ -467,14 +475,33 @@
         }
         else
         {
-            var existing = Users.FirstOrDefault(u => u.Id == EditingUser.Id);
-            if (existing != null)
+            var updatePayload = new
             {
-                existing.FullName = EditingUser.FullName;
-                existing.Role = EditingUser.Role;
-                existing.GroupName = EditingUser.GroupName;
-                existing.BirthDate = EditingUser.BirthDate;
-                existing.Login = EditingUser.Login;
+                Surname = surname,
+                Name = name,
+                Lastname = lastname,
+                Group = EditingUser.GroupName,
+                DateOfBirth = EditingUser.BirthDate,
+                Email = EditingUser.Login,
+                Role = GetRoleId(EditingUser.Role)
+            };
+
+            try
+            {
+                var response = await Http.PutAsJsonAsync($"https://localhost:7156/api/User/UpdateUser/{EditingUser.Id}", updatePayload);
+                if (response.IsSuccessStatusCode)
+                {
+                    await LoadUsersAsync();
+                }
+                else
+                {
+                    var errText = await response.Content.ReadAsStringAsync();
+                    ErrorMessage = $"Не удалось обновить данные ({(int)response.StatusCode}): {errText}";
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Ошибка при обновлении: {ex.Message}";
             }
         }
 
