@@ -22,7 +22,7 @@ namespace qrcoded.Controllers
             try
             {
                 /*
-                 ДАННЫЕ ОТ КОНСТАНТИНА
+                 ДАННЫЕ ОТ КОНСТАНТИНА<3
                  */
                 string AdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMiIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMTIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJiYWxlY29yZWRAZ21haWwuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiMTIzIDEyMyAxMjMiLCJqdGkiOiIzZjIzNDY0YS02MTQ1LTQyZjUtOGU5OS1lNGY2ZmI5Mjg4YTAiLCJleHAiOjE3OTc1NzMyMjQsImlzcyI6IkFkbWlzc2lvbnMuQXBpIiwiYXVkIjoiQWRtaXNzaW9ucy5DbGllbnQifQ.jmPJmifyFVd2mNgO1SBOROXukuc74fwFpVktj32nZyw";
                 //студенты
