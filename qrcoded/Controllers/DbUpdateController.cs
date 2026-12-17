@@ -1,6 +1,8 @@
 ﻿using common.Models;
 using common.Models.DTO;
 using common.Models.OtherAPIs.Applicants;
+using common.Models.OtherAPIs.Rooms;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using qrcoded.Classes;
@@ -19,6 +21,9 @@ namespace qrcoded.Controllers
         {
             try
             {
+                /*
+                 ДАННЫЕ ОТ КОНСТАНТИНА
+                 */
                 string AdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMiIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMTIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJiYWxlY29yZWRAZ21haWwuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiMTIzIDEyMyAxMjMiLCJqdGkiOiIzZjIzNDY0YS02MTQ1LTQyZjUtOGU5OS1lNGY2ZmI5Mjg4YTAiLCJleHAiOjE3OTc1NzMyMjQsImlzcyI6IkFkbWlzc2lvbnMuQXBpIiwiYXVkIjoiQWRtaXNzaW9ucy5DbGllbnQifQ.jmPJmifyFVd2mNgO1SBOROXukuc74fwFpVktj32nZyw";
                 //студенты
                 HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://lx7dfnh2-5080.euw.devtunnels.ms/api/Students");
@@ -51,19 +56,47 @@ namespace qrcoded.Controllers
                     }
                 }
 
+                /*
+                 ДАННЫЕ ОТ МАТВЕЯ
+                 */
+                request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5001/api/Rooms");
+
+                response = (HttpWebResponse)request.GetResponse();
+                responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
+
+                List<Room> RoomsList = JsonConvert.DeserializeObject<List<Room>>(responseMessage);
+
+                List<common.Models.Object> Objects = new List<common.Models.Object>();
+
+                foreach (var i in RoomsList)
+                {
+                    common.Models.Object obj = new common.Models.Object
+                    {
+                        Id = i.Number
+                    };
+
+                    var objectt = _appDb.Objects.Where(x => x.Id == i.Number).FirstOrDefault();
+                    if (objectt == null)
+                    {
+                        Objects.Add(obj);
+                        _appDb.Objects.Add(obj);
+                    }
+                }
+
                 _appDb.SaveChanges();
 
 
-                return Ok(UsersList);
+                return Ok("данные обновлены");
             }
             catch(Exception ex)
             {
-
+                return BadRequest("хз");
             }
+            /*
             //сотрудники
             try
             {
-                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://localhost:7150/api/Employees");\
+                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://localhost:7150/api/Employees");
                 HttpWebResponse response = (HttpWebResponse)request.GetResponse();
                 string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
 
@@ -96,6 +129,10 @@ namespace qrcoded.Controllers
 
 
                 return Ok(UsersList);
+            }
+            catch (Exception ex) 
+            {
+
             }
             /*
             //персонал
