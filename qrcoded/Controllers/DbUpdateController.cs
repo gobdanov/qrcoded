@@ -17,44 +17,86 @@ namespace qrcoded.Controllers
         [Route("GetDataFromTables")]
         public ActionResult GetDataFromTables([FromBody] UserLoginDTO userLoginDTO)
         {
-           
-            string AdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMiIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMTIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJiYWxlY29yZWRAZ21haWwuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiMTIzIDEyMyAxMjMiLCJqdGkiOiIzZjIzNDY0YS02MTQ1LTQyZjUtOGU5OS1lNGY2ZmI5Mjg4YTAiLCJleHAiOjE3OTc1NzMyMjQsImlzcyI6IkFkbWlzc2lvbnMuQXBpIiwiYXVkIjoiQWRtaXNzaW9ucy5DbGllbnQifQ.jmPJmifyFVd2mNgO1SBOROXukuc74fwFpVktj32nZyw";
-            //студенты
-            HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://lx7dfnh2-5080.euw.devtunnels.ms/api/Students");
-            request.Headers.Add("Authorization", $"Bearer {AdminToken}");
-            HttpWebResponse response = (HttpWebResponse)request.GetResponse();
-            string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
-
-            List<Students> StudentsList = JsonConvert.DeserializeObject<List<Students>>(responseMessage);
-
-            List<common.Models.Users> UsersList = new List<common.Models.Users>();
-
-            foreach (var i in StudentsList)
+            try
             {
-                common.Models.Users newUser = new common.Models.Users
-                {
-                    Name = i.Fullname.Split(' ')[1],
-                    Surname = i.Fullname.Split(' ')[0],
-                    Lastname = i.Fullname.Split(' ')[2],
-                    Email = i.Email,
-                    Role = common.Models.Users.RoleEnum.Student,
-                    IsDermitoryResident = i.LivesInDormitory,
-                    Group = i.GroupName
-                };
+                string AdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMiIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMTIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJiYWxlY29yZWRAZ21haWwuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiMTIzIDEyMyAxMjMiLCJqdGkiOiIzZjIzNDY0YS02MTQ1LTQyZjUtOGU5OS1lNGY2ZmI5Mjg4YTAiLCJleHAiOjE3OTc1NzMyMjQsImlzcyI6IkFkbWlzc2lvbnMuQXBpIiwiYXVkIjoiQWRtaXNzaW9ucy5DbGllbnQifQ.jmPJmifyFVd2mNgO1SBOROXukuc74fwFpVktj32nZyw";
+                //студенты
+                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://lx7dfnh2-5080.euw.devtunnels.ms/api/Students");
+                request.Headers.Add("Authorization", $"Bearer {AdminToken}");
+                HttpWebResponse response = (HttpWebResponse)request.GetResponse();
+                string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
 
-                var user = _appDb.Users.Where(x=>x.Email == i.Email).FirstOrDefault();
-                if (user == null)
+                List<Students> StudentsList = JsonConvert.DeserializeObject<List<Students>>(responseMessage);
+
+                List<common.Models.Users> UsersList = new List<common.Models.Users>();
+
+                foreach (var i in StudentsList)
                 {
-                    UsersList.Add(newUser);
-                    _appDb.Users.Add(newUser);
+                    common.Models.Users newUser = new common.Models.Users
+                    {
+                        Name = i.Fullname.Split(' ')[1],
+                        Surname = i.Fullname.Split(' ')[0],
+                        Lastname = i.Fullname.Split(' ')[2],
+                        Email = i.Email,
+                        Role = common.Models.Users.RoleEnum.Student,
+                        IsDermitoryResident = i.LivesInDormitory,
+                        Group = i.GroupName
+                    };
+
+                    var user = _appDb.Users.Where(x => x.Email == i.Email).FirstOrDefault();
+                    if (user == null)
+                    {
+                        UsersList.Add(newUser);
+                        _appDb.Users.Add(newUser);
+                    }
                 }
+
+                _appDb.SaveChanges();
+
+
+                return Ok(UsersList);
             }
+            catch(Exception ex)
+            {
 
-            _appDb.SaveChanges();
-            
+            }
+            //сотрудники
+            try
+            {
+                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://localhost:7150/api/Employees");\
+                HttpWebResponse response = (HttpWebResponse)request.GetResponse();
+                string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
 
-            return Ok(UsersList);
+                List<Students> EmployersList = JsonConvert.DeserializeObject<List<Students>>(responseMessage);
 
+                List<common.Models.Users> UsersList = new List<common.Models.Users>();
+
+                foreach (var i in StudentsList)
+                {
+                    common.Models.Users newUser = new common.Models.Users
+                    {
+                        Name = i.Fullname.Split(' ')[1],
+                        Surname = i.Fullname.Split(' ')[0],
+                        Lastname = i.Fullname.Split(' ')[2],
+                        Email = i.Email,
+                        Role = common.Models.Users.RoleEnum.Student,
+                        IsDermitoryResident = i.LivesInDormitory,
+                        Group = i.GroupName
+                    };
+
+                    var user = _appDb.Users.Where(x => x.Email == i.Email).FirstOrDefault();
+                    if (user == null)
+                    {
+                        UsersList.Add(newUser);
+                        _appDb.Users.Add(newUser);
+                    }
+                }
+
+                _appDb.SaveChanges();
+
+
+                return Ok(UsersList);
+            }
             /*
             //персонал
             request = (HttpWebRequest)HttpWebRequest.Create("https://адрес-данила");
