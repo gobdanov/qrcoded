@@ -1,6 +1,7 @@
 ﻿using common.Models;
 using common.Models.DTO;
 using common.Models.OtherAPIs.Applicants;
+using common.Models.OtherAPIs.Staff;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using qrcoded.Classes;
@@ -75,6 +76,16 @@ namespace qrcoded.Controllers
                 user.Email = dto.Email;
                 user.Role = (common.Models.Users.RoleEnum)dto.Role;
 
+                Log newLog = new Log
+                {
+                    Action = "Обновление пользователя",
+                    DateOfAction = DateTime.Now,
+                    Description = $"Пользователь {user.Id} был обновлен",
+                    UserId = user.Id
+                };
+
+                _appDb.Logs.Add(newLog);
+
                 _appDb.SaveChanges();
 
                 return Ok(user);
@@ -148,6 +159,17 @@ namespace qrcoded.Controllers
                     return Unauthorized();
                 }
 
+                Log newLog = new Log
+                {
+                    Action = "Авторизация",
+                    DateOfAction = DateTime.Now,
+                    Description = $"Пользователь авторизовался в системе",
+                    UserId = user.Id
+                };
+
+                _appDb.Logs.Add(newLog);
+                _appDb.SaveChanges();
+
                 return Ok(new
                 {
                     id = user.Id,
@@ -177,6 +199,16 @@ namespace qrcoded.Controllers
             {
                 NEW_user.PasswordHash = SHA256.ComputeSHA256forPassword(NEW_user.PasswordHash);
                 _appDb.Users.Add(NEW_user);
+                _appDb.SaveChanges();
+
+                Log newLog = new Log
+                {
+                    Action = "Добавление пользователя",
+                    DateOfAction = DateTime.Now,
+                    Description = $"Добавлен пользователь {NEW_user.Surname.ToUpper()} {NEW_user.Name.ToUpper()} {NEW_user.Lastname.ToUpper()}",
+                };
+
+                _appDb.Logs.Add(newLog);
                 _appDb.SaveChanges();
 
                 return Ok(NEW_user);
@@ -232,6 +264,16 @@ namespace qrcoded.Controllers
             Mail MailHandler = new Mail();
             Mail.SendMessage($"код подтверждения смены пароля в сервисе QRCODED: {code}", user.Email);
 
+            Log newLog = new Log
+            {
+                Action = "Запрос сброса пароля",
+                DateOfAction = DateTime.Now,
+                Description = $"Пользователь {user.Id} запросил сброс пароля"
+            };
+
+            _appDb.Logs.Add(newLog);
+            _appDb.SaveChanges();
+
             return Ok(new { code = code, detail = "Код сформирован" });
         }
 
@@ -252,8 +294,19 @@ namespace qrcoded.Controllers
                 return NotFound(new { detail = "Пользователь не найден" });
             }
 
+
             // Хешируем новый пароль тем же методом, что и при авторизации/регистрации
             user.PasswordHash = SHA256.ComputeSHA256forPassword(dto.NewPassword);
+            _appDb.SaveChanges();
+
+            Log newLog = new Log
+            {
+                Action = "Сброс пароля",
+                DateOfAction = DateTime.Now,
+                Description = $"Пользователь {user.Id} сбросил пароля"
+            };
+
+            _appDb.Logs.Add(newLog);
             _appDb.SaveChanges();
 
             return Ok(new { detail = "Пароль успешно обновлён" });

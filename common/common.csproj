@@ -51,7 +51,7 @@
     <Compile Include="Models\DTO\UserLoginDTO.cs" />
     <Compile Include="Models\DTO\ValidateTokenResponseDTO.cs" />
     <Compile Include="Models\Log.cs" />
-    <Compile Include="Models\OtherAPIs\Applicants\Applicants.cs" />
+    <Compile Include="Models\OtherAPIs\Applicants\Students.cs" />
     <Compile Include="Models\OtherAPIs\Applicants\Users.cs" />
     <Compile Include="Models\OtherAPIs\Rooms\Room.cs" />
     <Compile Include="Models\OtherAPIs\Staff\Role.cs" />
