@@ -18,16 +18,19 @@ namespace qrcoded.Controllers
         private AppDbContext _appDb = new AppDbContext();
         [HttpPost]
         [Route("GetDataFromTables")]
-        public ActionResult GetDataFromTables([FromBody] UserLoginDTO userLoginDTO)
+        public ActionResult GetDataFromTables()
         {
             try
             {
-                List<Users> usersInOtherTables = new List<Users>();
+
                 /*
-                 ДАННЫЕ ОТ КОНСТАНТИНА<3
-                string AdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMiIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMTIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJiYWxlY29yZWRAZ21haWwuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiMTIzIDEyMyAxMjMiLCJqdGkiOiIzZjIzNDY0YS02MTQ1LTQyZjUtOGU5OS1lNGY2ZmI5Mjg4YTAiLCJleHAiOjE3OTc1NzMyMjQsImlzcyI6IkFkbWlzc2lvbnMuQXBpIiwiYXVkIjoiQWRtaXNzaW9ucy5DbGllbnQifQ.jmPJmifyFVd2mNgO1SBOROXukuc74fwFpVktj32nZyw";
+                 ДАННЫЕ ОТ константина <3
+                 */
+                List<Users> usersInOtherTables = new List<Users>();
+
+                string AdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMSIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMTEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJmaWdtYW1lbjQyQGdtYWlsLmNvbSIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6IkFkbWluIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6ItCd0LXRgtGDINCc0YPRgNC30LjQuiDQkdCw0YDRgdC40LrQvtCy0LjRhyIsImp0aSI6IjM4MjdkOTg5LTlhMGMtNDAwYi05MDQwLTJjODRlZTRjODRhNyIsImV4cCI6MTc5NzY3ODM5MywiaXNzIjoiQWRtaXNzaW9ucy5BcGkiLCJhdWQiOiJBZG1pc3Npb25zLkNsaWVudCJ9.jYrsDUNIkvTs8LVPfYHaaCuApMz4ulKLUBIazbLt_Sg";
                 //студенты
-                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://lx7dfnh2-5080.euw.devtunnels.ms/api/Students");
+                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://fv4pvk8g-5080.euw.devtunnels.ms/api/Students");
                 request.Headers.Add("Authorization", $"Bearer {AdminToken}");
                 HttpWebResponse response = (HttpWebResponse)request.GetResponse();
                 string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
@@ -44,6 +47,7 @@ namespace qrcoded.Controllers
                         Surname = i.Fullname.Split(' ')[0],
                         Lastname = i.Fullname.Split(' ')[2],
                         Email = i.Email,
+                        HaveAccess = true,
                         Role = common.Models.Users.RoleEnum.Student,
                         IsDermitoryResident = i.LivesInDormitory,
                         Group = i.GroupName
@@ -57,17 +61,16 @@ namespace qrcoded.Controllers
                     }
                 usersInOtherTables.Add(newUser);
                 }
-                */
 
                 /*
                  ДАННЫЕ ОТ МАТВЕЯ
                  */
 
 
-                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5001/api/Rooms");
+                 request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5001/api/Rooms");
 
-                HttpWebResponse response = (HttpWebResponse)request.GetResponse();
-                string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
+                 response = (HttpWebResponse)request.GetResponse();
+                 responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
 
                 List<Room> RoomsList = JsonConvert.DeserializeObject<List<Room>>(responseMessage);
 
@@ -94,10 +97,6 @@ namespace qrcoded.Controllers
 
                 List<StaffAndTeachers> EmployementsList = JsonConvert.DeserializeObject<List<StaffAndTeachers>>(responseMessage);
 
-                List<common.Models.Users> UsersList = new List<common.Models.Users>();
-
-
-
                 foreach (var i in EmployementsList)
                 {
                     common.Models.Users newUser = new common.Models.Users
@@ -106,6 +105,7 @@ namespace qrcoded.Controllers
                         Surname = i.MiddleName,
                         Lastname = i.LastName,
                         Email = i.Email,
+                        HaveAccess = true
                     };
                     if(i.Position.ToLower() != "преподаватель")
                     {
@@ -146,6 +146,8 @@ namespace qrcoded.Controllers
                 {
                     user.HaveAccess = false;
                 }
+
+                List<Users> listOfUsersInMyDBWithoutPwd = listOfUsersInMyDB.Where(x=>x.PasswordHash == null).ToList();
 
                 _appDb.SaveChanges();
 
