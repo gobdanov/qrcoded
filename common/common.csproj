@@ -52,17 +52,11 @@
     <Compile Include="Models\DTO\ValidateTokenResponseDTO.cs" />
     <Compile Include="Models\Log.cs" />
     <Compile Include="Models\OtherAPIs\Applicants\Students.cs" />
-    <Compile Include="Models\OtherAPIs\Applicants\Users.cs" />
     <Compile Include="Models\OtherAPIs\Rooms\Room.cs" />
-    <Compile Include="Models\OtherAPIs\Staff\Role.cs" />
-    <Compile Include="Models\OtherAPIs\Staff\Staff.cs" />
-    <Compile Include="Models\OtherAPIs\Staff\User.cs" />
-    <Compile Include="Models\OtherAPIs\Teachers\Teacher.cs" />
+    <Compile Include="Models\OtherAPIs\StaffAndTeachers\StaffAndTeachers.cs" />
     <Compile Include="Models\Users.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Models\OtherAPIs\StaffAndTeachers\" />
-  </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

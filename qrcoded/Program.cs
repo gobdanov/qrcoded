@@ -19,9 +19,9 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()   // ��������� ������� � ������ ������/�����
-              .AllowAnyMethod()   // ��������� GET, POST, PUT, DELETE � ��.
-              .AllowAnyHeader();  // ��������� ����� HTTP-��������� (� �.�. Content-Type)
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader(); 
     });
 });
 

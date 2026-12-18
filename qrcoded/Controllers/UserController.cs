@@ -1,7 +1,6 @@
 ﻿using common.Models;
 using common.Models.DTO;
 using common.Models.OtherAPIs.Applicants;
-using common.Models.OtherAPIs.Staff;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using qrcoded.Classes;
@@ -371,6 +370,12 @@ namespace qrcoded.Controllers
                 //в лог вписываем айди пользователя
                 newLog.UserId = user.Id;
 
+                //проверяем имеет ли доступ пользователь в принципе
+                if (user.HaveAccess == false) 
+                {
+                    throw new UnauthorizedAccessException();
+                }
+
                 //поиск кабинета по айди из запроса
                 common.Models.Object cab = _appDb.Objects.Where(x => x.Id == tokenRequestDTO.CabinetId).FirstOrDefault();
 
@@ -517,6 +522,27 @@ namespace qrcoded.Controllers
                     Date = DateTime.Now
                 });
             }
+            catch (UnauthorizedAccessException ex)
+            {
+                newLog.Action = "Поле Access пользователя == false";
+                newLog.Description = "Пользователь не имеет доступа к проходу";
+
+                return StatusCode(404, new
+                {
+                    response = false,
+                    detail = "Поле Access пользователя == false",
+                    message = "Пользователь не имеет доступа к проходу",
+                    userId = user.Id,
+                    Name = user.Name,
+                    Lastname = user.Lastname,
+                    Surname = user.Surname,
+                    Group = user.Group,
+                    BirthDate = user.DateOfBirth,
+                    Role = user.Role.ToString(),
+                    PhotoPath = user.PathToFaceImage,
+                    Date = DateTime.Now
+                });
+            }
             catch (Exception ex)
             {
                 newLog.Action = "Проход заблокирован";
@@ -525,7 +551,7 @@ namespace qrcoded.Controllers
                 return StatusCode(500, new
                 {
                     response = false,
-                    detail = "Произошла ошибка",
+                    detail = "Пользователь не имеет доступа к кабинету",
                     message = $"{ex.Message}",
                     userId = user.Id,
                     Name = user.Name,

@@ -2,6 +2,7 @@
 using common.Models.DTO;
 using common.Models.OtherAPIs.Applicants;
 using common.Models.OtherAPIs.Rooms;
+using common.Models.OtherAPIs.StaffAndTeachers;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -23,7 +24,6 @@ namespace qrcoded.Controllers
             {
                 /*
                  ДАННЫЕ ОТ КОНСТАНТИНА<3
-                 */
                 string AdminToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMiIsImh0dHA6Ly9zY2hlbWFzLnhtbHNvYXAub3JnL3dzLzIwMDUvMDUvaWRlbnRpdHkvY2xhaW1zL25hbWVpZGVudGlmaWVyIjoiMTIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJiYWxlY29yZWRAZ21haWwuY29tIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQWRtaW4iLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiMTIzIDEyMyAxMjMiLCJqdGkiOiIzZjIzNDY0YS02MTQ1LTQyZjUtOGU5OS1lNGY2ZmI5Mjg4YTAiLCJleHAiOjE3OTc1NzMyMjQsImlzcyI6IkFkbWlzc2lvbnMuQXBpIiwiYXVkIjoiQWRtaXNzaW9ucy5DbGllbnQifQ.jmPJmifyFVd2mNgO1SBOROXukuc74fwFpVktj32nZyw";
                 //студенты
                 HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://lx7dfnh2-5080.euw.devtunnels.ms/api/Students");
@@ -55,14 +55,15 @@ namespace qrcoded.Controllers
                         _appDb.Users.Add(newUser);
                     }
                 }
+                */
 
                 /*
                  ДАННЫЕ ОТ МАТВЕЯ
                  */
-                request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5001/api/Rooms");
+                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5001/api/Rooms");
 
-                response = (HttpWebResponse)request.GetResponse();
-                responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
+                HttpWebResponse response = (HttpWebResponse)request.GetResponse();
+                string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
 
                 List<Room> RoomsList = JsonConvert.DeserializeObject<List<Room>>(responseMessage);
 
@@ -83,39 +84,31 @@ namespace qrcoded.Controllers
                     }
                 }
 
-                _appDb.SaveChanges();
+                request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5150/api/integration/employees/full");
+                response = (HttpWebResponse)request.GetResponse();
+                responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
 
-
-                return Ok("данные обновлены");
-            }
-            catch(Exception ex)
-            {
-                return BadRequest("хз");
-            }
-            /*
-            //сотрудники
-            try
-            {
-                HttpWebRequest request = (HttpWebRequest)HttpWebRequest.Create("https://localhost:7150/api/Employees");
-                HttpWebResponse response = (HttpWebResponse)request.GetResponse();
-                string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
-
-                List<Students> EmployersList = JsonConvert.DeserializeObject<List<Students>>(responseMessage);
+                List<StaffAndTeachers> EmployementsList = JsonConvert.DeserializeObject<List<StaffAndTeachers>>(responseMessage);
 
                 List<common.Models.Users> UsersList = new List<common.Models.Users>();
 
-                foreach (var i in StudentsList)
+                foreach (var i in EmployementsList)
                 {
                     common.Models.Users newUser = new common.Models.Users
                     {
-                        Name = i.Fullname.Split(' ')[1],
-                        Surname = i.Fullname.Split(' ')[0],
-                        Lastname = i.Fullname.Split(' ')[2],
+                        Name = i.FirstName,
+                        Surname = i.MiddleName,
+                        Lastname = i.LastName,
                         Email = i.Email,
-                        Role = common.Models.Users.RoleEnum.Student,
-                        IsDermitoryResident = i.LivesInDormitory,
-                        Group = i.GroupName
                     };
+                    if(i.Position.ToLower() != "преподаватель")
+                    {
+                        newUser.Role = Users.RoleEnum.Staff;
+                    }
+                    else
+                    {
+                        newUser.Role = Users.RoleEnum.Teacher;
+                    }
 
                     var user = _appDb.Users.Where(x => x.Email == i.Email).FirstOrDefault();
                     if (user == null)
@@ -127,12 +120,11 @@ namespace qrcoded.Controllers
 
                 _appDb.SaveChanges();
 
-
-                return Ok(UsersList);
+                return Ok("данные обновлены");
             }
-            catch (Exception ex) 
+            catch(Exception ex)
             {
-
+                return BadRequest(ex.Message);
             }
             /*
             //персонал
