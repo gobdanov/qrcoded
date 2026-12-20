@@ -315,7 +315,7 @@ namespace qrcoded.Controllers
             return Ok(new { detail = "Пароль успешно обновлён" });
         }
 
-        [HttpGet]
+        [HttpPatch]
         [Route("GetPasswordsForNullable")]
         public ActionResult GetPasswordsForNullable()
         {
@@ -345,14 +345,23 @@ namespace qrcoded.Controllers
                     pwds.Add(userPwd);
                 }
 
-                
+                List<PwdForNullUsersDTO> returnedList = new List<PwdForNullUsersDTO>();
 
-                return Ok(pwds);
+                int count = 0;
+                foreach (var i in usersWithoutPassword)
+                {
+                    i.PasswordHash = SHA256.ComputeSHA256forPassword(pwds[count]);
+                    
+                    returnedList.Add(new PwdForNullUsersDTO { User = i, Password = pwds[count] });
 
-                //foreach (var i in usersWithoutPassword)
-                //{
+                    count++;
+                }
 
-                //}
+                _appDb.SaveChanges();
+
+                return Ok(returnedList);
+
+
             }
             catch (Exception ex)
             {
