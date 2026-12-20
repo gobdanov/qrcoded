@@ -22,7 +22,6 @@ namespace qrcoded.Controllers
         {
             try
             {
-
                 /*
                  ДАННЫЕ ОТ константина <3
                  */
@@ -62,11 +61,10 @@ namespace qrcoded.Controllers
                 usersInOtherTables.Add(newUser);
                 }
 
+
                 /*
                  ДАННЫЕ ОТ МАТВЕЯ
                  */
-
-
                  request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5001/api/Rooms");
 
                  response = (HttpWebResponse)request.GetResponse();
@@ -91,6 +89,8 @@ namespace qrcoded.Controllers
                     }
                 }
 
+
+                // данные от жени
                 request = (HttpWebRequest)HttpWebRequest.Create("http://10.111.66.32:5150/api/integration/employees/full");
                 response = (HttpWebResponse)request.GetResponse();
                 responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
@@ -164,40 +164,6 @@ namespace qrcoded.Controllers
             {
                 return BadRequest(ex.Message);
             }
-            /*
-            //персонал
-            request = (HttpWebRequest)HttpWebRequest.Create("https://адрес-данила");
-            response = (HttpWebResponse)request.GetResponse();
-            responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
-
-            
-
-            List<Staff> staffList = JsonConvert.DeserializeObject<List<Staff>>(responseMessage);
-
-            //преподы
-            request = (HttpWebRequest)HttpWebRequest.Create("https://адрес-матвея");
-            response = (HttpWebResponse)request.GetResponse();
-            string responseMessage = new StreamReader(response.GetResponseStream()).ReadToEnd();
-
-            List<Teachers> applicantsList = JsonConvert.DeserializeObject<List<Teachers>>(responseMessage);
-
-            foreach(var applicant in applicantsList)
-            {
-                common.Models.Users new_User = new common.Models.Users
-                {
-                    Name = applicant.FirstName,
-                    Surname = applicant.MiddleName,
-                    Lastname = applicant.LastName,
-                    DateOfBirth = applicant.BirthDate,
-                    
-                    Group = applicant.
-                };
-                _appDb.Users.Add(a)
-            }
-           
-
-    }
-         */
         }
     }
 }

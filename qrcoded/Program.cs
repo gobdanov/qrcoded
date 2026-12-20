@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using qrcoded.Classes;
+using qrcoded.Services;
 using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -25,6 +27,12 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(
+                        "server=127.0.1.16;port=3306;database=qrcoded;uid=root;pwd=;",
+                        ServerVersion.AutoDetect("server=127.0.1.16;port=3306;database=qrcoded;uid=root;pwd=;")));
+
+builder.Services.AddHttpClient();
+builder.Services.AddHostedService<DailyDbUpdateService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
