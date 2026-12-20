@@ -83,7 +83,7 @@ namespace qrcoded.Controllers
                 Surname = "Ощепков",
                 Lastname = "Олегович",
                 DateOfBirth = new DateTime(1998, 02, 11),
-                Email = "nblsldcv@gmail.com",
+                Email = "alex@gmail.com",
                 PasswordHash = "TKlVySLsv8+HiIZaVsih3M5ANYPrQOxaBJU35xfSNGg=",
                 HaveAccess = true,
                 Role = Users.RoleEnum.Teacher,

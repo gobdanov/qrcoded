@@ -142,11 +142,6 @@
                                     <td class="text-corp-gray">@user.Login</td>
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm">
-                                            <button type="button" class="btn btn-outline-primary"
-                                                    style="--bs-btn-color: #00518F; --bs-btn-border-color: #00518F; --bs-btn-hover-bg: #00518F; --bs-btn-hover-border-color: #00518F; --bs-btn-hover-color: #fff;"
-                                                    @onclick="() => ShowUserQr(user)">
-                                                QR-код
-                                            </button>
                                             <button type="button" class="btn btn-outline-secondary"
                                                     style="--bs-btn-color: #838382; --bs-btn-border-color: #838382; --bs-btn-hover-bg: #838382; --bs-btn-hover-border-color: #838382; --bs-btn-hover-color: #fff;"
                                                     @onclick="() => OpenEditUserModal(user)">
@@ -176,35 +171,6 @@
         </div>
     </div>
 </div>
-
-<!-- МОДАЛЬНОЕ ОКНО: ПРОСМОТР QR-КОДА ПОЛЬЗОВАТЕЛЯ -->
-@if (SelectedUserForQr != null)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: 360px;">
-            <div class="modal-content border-0 shadow" style="border-radius: 12px;">
-                <div class="modal-header border-0 pb-0">
-                    <h6 class="modal-title fw-bold" style="color: #00518F;">QR-код пропуска</h6>
-                    <button type="button" class="btn-close" @onclick="() => SelectedUserForQr = null"></button>
-                </div>
-                <div class="modal-body text-center p-4">
-                    <p class="fw-semibold mb-1" style="color: #00518F;">@SelectedUserForQr.FullName</p>
-                    <p class="small text-corp-gray mb-3">@SelectedUserForQr.GroupName (ID: #@SelectedUserForQr.Id)</p>
-
-                    <div class="p-2 bg-white rounded-3 d-inline-block mb-3" style="border: 2px solid #00518F;">
-                        <img src="@SelectedUserQrBase64" alt="QR" style="width: 200px; height: 200px;" />
-                    </div>
-
-                    <div class="d-grid">
-                        <button type="button" class="btn btn-corp-primary btn-sm py-2" @onclick="() => SelectedUserForQr = null">
-                            Закрыть
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-}
 
 <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ ЗАПИСИ БД -->
 @if (EditingUser != null)
@@ -375,6 +341,20 @@
                     foreach (var l in listLogs.OrderByDescending(x => x.DateOfAction))
                     {
                         var user = Users.FirstOrDefault(u => u.Id == l.UserId);
+                        if (user == null)
+                        {
+                            Logs.Add(new AccessLogModel
+                                {
+                                    Timestamp = l.DateOfAction,
+                                    FullName = "-",
+                                    GroupName = "—",
+                                    Object = string.IsNullOrWhiteSpace(l.CabinetId) ? "—" : l.CabinetId,
+                                    IsAllowed = l.Action != null && l.Action.Contains("успешно", StringComparison.OrdinalIgnoreCase),
+                                    Comment = l.Action ?? "Без примечания"
+                                });
+                        }
+                        else
+                        {
                         Logs.Add(new AccessLogModel
                         {
                             Timestamp = l.DateOfAction,
@@ -384,6 +364,7 @@
                             IsAllowed = l.Action != null && l.Action.Contains("успешно", StringComparison.OrdinalIgnoreCase),
                             Comment = l.Action ?? "Без примечания"
                         });
+                        }
                     }
                 }
             }
@@ -412,19 +393,6 @@
         .Where(u => string.IsNullOrWhiteSpace(UserSearchQuery) ||
                     u.FullName.Contains(UserSearchQuery, StringComparison.OrdinalIgnoreCase) ||
                     u.GroupName.Contains(UserSearchQuery, StringComparison.OrdinalIgnoreCase));
-
-    private void ShowUserQr(AdminUserModel user)
-    {
-        SelectedUserForQr = user;
-        string payload = $"USER:{user.Id}|ADMIN_VIEW|{DateTime.Now:yyyyMMddHHmmss}";
-
-        using var qrGenerator = new QRCodeGenerator();
-        using var qrCodeData = qrGenerator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.Q);
-        using var qrCode = new PngByteQRCode(qrCodeData);
-
-        byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
-        SelectedUserQrBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
-    }
 
     private void OpenAddUserModal()
     {
