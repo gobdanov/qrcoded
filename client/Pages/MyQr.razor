@@ -113,6 +113,7 @@
     {
         IsRefreshing = true;
         await GenerateQrAsync();
+        _timer.Period = TimeSpan.FromSeconds(15);
         IsRefreshing = false;
     }
 
@@ -131,7 +132,8 @@
         {
 
             /*
-            
+            //реализация генерации токена на сервере
+
             var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/GenerateToken", new
             {
                 UserId = userId.Value,

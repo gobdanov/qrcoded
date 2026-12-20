@@ -9,6 +9,7 @@
 
 <PageTitle>Авторизация — Контроль доступа</PageTitle>
 
+
 <div class="card shadow-sm border-0" style="width: 100%; max-width: 420px; border-radius: 12px;">
     <div class="card-body p-4 p-sm-5">
 
@@ -81,6 +82,26 @@
     private string Password = "123";
     private string? ErrorMessage;
     private bool IsLoading = false;
+    private bool SessionDataExists = false;
+
+    private async Task<bool> GetSessionData()
+    {
+        var (userId, secretKey, role, FIO) = await Session.GetSessionAsync();
+        if (userId != 0 && !string.IsNullOrEmpty(secretKey) && role != 1 && role != 2)
+        {
+            return true;
+        }
+        return false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        if (await GetSessionData())
+        {
+            Nav.NavigateTo("/my-qr");
+        }
+    }
 
     private async Task HandleLogin()
     {

@@ -7,6 +7,7 @@
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 @inject HttpClient Http
+@inject AuthSessionService Session
 
 
 
@@ -518,8 +519,18 @@
         _ => string.IsNullOrWhiteSpace(role) ? "НЕИЗВЕСТНАЯ РОЛЬ" : role
     };
 
+    // private async Task ClearLocalStorageAsync()
+    // {
+    //     await _js.InvokeVoidAsync("localStorage.removeItem", "userId");
+    //     await _js.InvokeVoidAsync("localStorage.removeItem", "secretKey");
+    //     await _js.InvokeVoidAsync("localStorage.removeItem", "role");
+    //     await _js.InvokeVoidAsync("localStorage.removeItem", "FIO");
+    //     await _js.InvokeVoidAsync("localStorage.removeItem", "FIO");
+    // }
+
     private async Task Logout()
     {
+        await Session.ClearSessionAsync();
         await JS.InvokeVoidAsync("stopQrScanner");
         Nav.NavigateTo("/login");
     }

@@ -6,6 +6,7 @@
 @using client.Models.DTO
 @inject NavigationManager Nav
 @inject HttpClient Http
+@inject AuthSessionService Session
 
 <PageTitle>Панель администратора — Контроль доступа</PageTitle>
 
@@ -577,8 +578,9 @@
         }
     }
 
-    private void Logout()
+    private async void Logout()
     {
+        await Session.ClearSessionAsync();
         Nav.NavigateTo("/login");
     }
 }
