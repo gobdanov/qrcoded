@@ -16,6 +16,12 @@ namespace qrcoded.Controllers
     public class DbUpdateController : ControllerBase
     {
         private AppDbContext _appDb = new AppDbContext();
+        /// <summary>
+        /// Обновление данных таблиц users и objects.
+        /// </summary>
+        /// <returns>сообщение от сервера, пользователей, чьи поля haveaccess были изменены,добавленных пользователей, добавленные кабинеты.</returns>
+        /// <response code="200">Данные обновлены успешно.</response>
+        /// <response code="500">Ошибка сервера.</response>
         [HttpPost]
         [Route("GetDataFromTables")]
         public ActionResult GetDataFromTables()
@@ -154,15 +160,20 @@ namespace qrcoded.Controllers
                 return Ok(new
                 {
                     Message = "данные обновлены",
-                    UsersInOtherTables = usersInOtherTables,
-                    UsersInMyDB = listOfUsersInMyDB,
                     UpdatedUsers = res,
+                    AddedUsers = UsersList,
                     UpdatedRooms = RoomsList
                 });
             }
             catch(Exception ex)
             {
-                return BadRequest(ex.Message);
+                return StatusCode(500, new
+                {
+                    response = false,
+                    title = "ошибка сервера",
+                    message = $"{ex.Message}",
+                    Date = DateTime.Now
+                });
             }
         }
     }

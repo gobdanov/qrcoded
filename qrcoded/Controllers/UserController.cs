@@ -4,7 +4,9 @@ using common.Models.OtherAPIs.Applicants;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using qrcoded.Classes;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using SHA256 = qrcoded.Classes.SHA256;
 
 namespace qrcoded.Controllers
 {
@@ -183,6 +185,8 @@ namespace qrcoded.Controllers
             }
         }
 
+
+
         /// <summary>
         /// Отладочная регистрация нового пользователя с хешированием пароля по алгоритму SHA-256.
         /// </summary>
@@ -311,7 +315,50 @@ namespace qrcoded.Controllers
             return Ok(new { detail = "Пароль успешно обновлён" });
         }
 
+        [HttpGet]
+        [Route("GetPasswordsForNullable")]
+        public ActionResult GetPasswordsForNullable()
+        {
+            try
+            {
+                string symbols = "QWERTYUIOPASDFGHJKLZXCVBNMqwertyuiopasdfghjklzxcvbnm1234567890!@&*";
+                int SymLength = symbols.Length-1;
 
+                List<Users> usersWithoutPassword = _appDb.Users.Where(x => x.PasswordHash == null).ToList();
+
+                int pwdLength = 10;
+
+                var bytes = new byte[pwdLength];
+
+                List<string> pwds = new List<string>();
+
+                string userPwd = "";
+                for (int i = 0; i < usersWithoutPassword.Count; i++)
+                {
+                    RandomNumberGenerator.Fill(bytes);
+
+                    userPwd = "";
+                    for (int j = 0; j < pwdLength; j++)
+                    {
+                        userPwd += $"{symbols[bytes[j] % SymLength]}";
+                    }
+                    pwds.Add(userPwd);
+                }
+
+                
+
+                return Ok(pwds);
+
+                //foreach (var i in usersWithoutPassword)
+                //{
+
+                //}
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
         /// <summary>
         /// Проверка подлинности QR-токена, срока его жизни и прав доступа пользователя к кабинету, записывает результат попытки таблицу логов.
         /// </summary>
