@@ -31,7 +31,7 @@
                 <button type="button"
                         class="btn @(ActiveTab == "logs" ? "btn-corp-primary" : "btn-outline-secondary")"
                         @onclick='() => ActiveTab = "logs"'>
-                    Логи проходов (@Logs.Count)
+                    Логи (@Logs.Count)
                 </button>
                 <button type="button"
                         class="btn @(ActiveTab == "users" ? "btn-corp-primary" : "btn-outline-secondary")"
@@ -82,13 +82,17 @@
                                     <td>@log.GroupName</td>
                                     <td>@log.Object</td>
                                     <td>
-                                        @if (log.IsAllowed)
+                                        @if (log.IsAllowed == true)
                                         {
                                             <span class="badge" style="background-color: #00518F;">Доступ разрешен</span>
                                         }
-                                        else
+                                        else if (log.IsAllowed == false)
                                         {
                                             <span class="badge" style="background-color: #CB0000;">Отказ</span>
+                                        }
+                                        else if (log.IsAllowed == null)
+                                        {
+                                            <span class="badge" style="background-color: #808080;">Система</span>
                                         }
                                     </td>
                                     <td class="text-corp-gray">@log.Comment</td>
@@ -265,7 +269,7 @@
     private string ActiveTab = "logs";
 
     private string LogSearchQuery = string.Empty;
-    private string LogStatusFilter = "all";
+    private string? LogStatusFilter = "all";
 
     private string UserSearchQuery = string.Empty;
 
@@ -349,19 +353,19 @@
                                     FullName = "-",
                                     GroupName = "—",
                                     Object = string.IsNullOrWhiteSpace(l.CabinetId) ? "—" : l.CabinetId,
-                                    IsAllowed = l.Action != null && l.Action.Contains("успешно", StringComparison.OrdinalIgnoreCase),
+                                    IsAllowed = isAllowedOrNot(l.Action),
                                     Comment = l.Action ?? "Без примечания"
                                 });
                         }
                         else
                         {
-                        Logs.Add(new AccessLogModel
+                            Logs.Add(new AccessLogModel
                         {
                             Timestamp = l.DateOfAction,
                             FullName = user?.FullName ?? $"Пользователь #{l.UserId}",
                             GroupName = user?.GroupName ?? "—",
                             Object = string.IsNullOrWhiteSpace(l.CabinetId) ? "—" : l.CabinetId,
-                            IsAllowed = l.Action != null && l.Action.Contains("успешно", StringComparison.OrdinalIgnoreCase),
+                            IsAllowed = isAllowedOrNot(l.Action),
                             Comment = l.Action ?? "Без примечания"
                         });
                         }
@@ -380,14 +384,31 @@
         }
     }
 
+    private Nullable<bool> isAllowedOrNot(string Action)
+    {
+        Nullable<bool> isAllowed = null;
+        if (Action != null && Action.Contains("успешно", StringComparison.OrdinalIgnoreCase))
+        {
+            isAllowed = true;
+        }
+        else if (Action != null && Action.Contains("заблокирован", StringComparison.OrdinalIgnoreCase))
+        {
+            isAllowed = false;
+        }
+        else
+        {
+            isAllowed = null;
+        }
+        return isAllowed;
+    }
 
     private IEnumerable<AccessLogModel> FilteredLogs => Logs
         .Where(l => string.IsNullOrWhiteSpace(LogSearchQuery) ||
                     l.FullName.Contains(LogSearchQuery, StringComparison.OrdinalIgnoreCase) ||
                     l.GroupName.Contains(LogSearchQuery, StringComparison.OrdinalIgnoreCase))
         .Where(l => LogStatusFilter == "all" ||
-                    (LogStatusFilter == "allowed" && l.IsAllowed) ||
-                    (LogStatusFilter == "denied" && !l.IsAllowed));
+                    (LogStatusFilter == "allowed" && l.IsAllowed == true) ||
+                    (LogStatusFilter == "denied" && !l.IsAllowed == false));
 
     private IEnumerable<AdminUserModel> FilteredUsers => Users
         .Where(u => string.IsNullOrWhiteSpace(UserSearchQuery) ||
