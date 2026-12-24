@@ -83,6 +83,35 @@ namespace qrcoded.Controllers
         }
 
         /// <summary>
+        /// Возвращает ID кабинетов, к которым у пользователя есть доступ.
+        /// </summary>
+        [HttpGet("getCabinetsForUser/{userId:int}")]
+        public ActionResult<List<string>> GetCabinetsForUser(int userId)
+        {
+            try
+            {
+                var userExists = _appDb.Users.Any(user => user.Id == userId);
+                if (!userExists)
+                {
+                    return NotFound(new { detail = "Пользователь с указанным ID не найден" });
+                }
+
+                var cabinetIds = _appDb.AccessToCabinet
+                    .Where(access => access.IdUser == userId)
+                    .Select(access => access.IdCabinet)
+                    .Distinct()
+                    .OrderBy(cabinetId => cabinetId)
+                    .ToList();
+
+                return Ok(cabinetIds);
+            }
+            catch (Exception ex)
+            {
+                return Problem(detail: ex.Message, statusCode: 500);
+            }
+        }
+
+        /// <summary>
         /// Возвращает пользователей и кабинеты, к которым у них есть доступ.
         /// </summary>
         [HttpGet("getAllUsersWithAccess")]
