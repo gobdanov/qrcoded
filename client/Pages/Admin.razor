@@ -141,15 +141,15 @@
                                     <td class="text-corp-gray">@user.Login</td>
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm">
-                                            <button type="button" class="btn btn-outline-primary"
-                                                    style="--bs-btn-color: #00518F; --bs-btn-border-color: #00518F; --bs-btn-hover-bg: #00518F; --bs-btn-hover-border-color: #00518F; --bs-btn-hover-color: #fff;"
-                                                    @onclick="() => ShowUserQr(user)">
-                                                QR-код
-                                            </button>
                                             <button type="button" class="btn btn-outline-secondary"
                                                     style="--bs-btn-color: #838382; --bs-btn-border-color: #838382; --bs-btn-hover-bg: #838382; --bs-btn-hover-border-color: #838382; --bs-btn-hover-color: #fff;"
                                                     @onclick="() => OpenEditUserModal(user)">
                                                 Изменить
+                                            </button>
+                                            <button type="button" class="btn btn-outline-primary"
+                                                    style="--bs-btn-color: #00518F; --bs-btn-border-color: #00518F; --bs-btn-hover-bg: #00518F; --bs-btn-hover-border-color: #00518F; --bs-btn-hover-color: #fff;"
+                                                    title="Кабинеты, к которым у пользователя есть доступ">
+                                                Кабинеты
                                             </button>
                                             <button type="button" class="btn btn-outline-danger"
                                                     style="--bs-btn-color: #CB0000; --bs-btn-border-color: #CB0000; --bs-btn-hover-bg: #CB0000; --bs-btn-hover-border-color: #CB0000; --bs-btn-hover-color: #fff;"
@@ -412,19 +412,6 @@
                     u.FullName.Contains(UserSearchQuery, StringComparison.OrdinalIgnoreCase) ||
                     u.GroupName.Contains(UserSearchQuery, StringComparison.OrdinalIgnoreCase));
 
-    private void ShowUserQr(AdminUserModel user)
-    {
-        SelectedUserForQr = user;
-        string payload = $"USER:{user.Id}|ADMIN_VIEW|{DateTime.Now:yyyyMMddHHmmss}";
-
-        using var qrGenerator = new QRCodeGenerator();
-        using var qrCodeData = qrGenerator.CreateQrCode(payload, QRCodeGenerator.ECCLevel.Q);
-        using var qrCode = new PngByteQRCode(qrCodeData);
-
-        byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
-        SelectedUserQrBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
-    }
-
     private void OpenAddUserModal()
     {
         IsNewUser = true;
@@ -482,7 +469,7 @@
                 Name = name,
                 Lastname = lastname,
                 Email = EditingUser.Login,
-                PasswordHash = "1234",
+                PasswordHash = string.Empty,
                 Group = EditingUser.GroupName,
                 DateOfBirth = EditingUser.BirthDate,
                 Role = GetRoleId(EditingUser.Role),
@@ -582,3 +569,4 @@
         Nav.NavigateTo("/login");
     }
 }
+
