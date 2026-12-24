@@ -3,9 +3,13 @@ using common.Models.DTO;
 using common.Models.OtherAPIs.Applicants;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
 using qrcoded.Classes;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using SHA256 = qrcoded.Classes.SHA256;
 
 namespace qrcoded.Controllers
@@ -17,7 +21,13 @@ namespace qrcoded.Controllers
     [ApiController]
     public class UserController : ControllerBase
     {
-        private AppDbContext _appDb = new AppDbContext();
+        private AppDbContext _appDb;
+        private IConfiguration _config;
+        public UserController(AppDbContext _appDb, IConfiguration _config)
+        {
+            this._appDb = _appDb;
+            this._config = _config;
+        }
 
         /// <summary>
         /// Получение списка всех зарегистрированных пользователей системы.

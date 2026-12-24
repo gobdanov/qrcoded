@@ -40,5 +40,6 @@ public class AuthSessionService
         await _js.InvokeVoidAsync("localStorage.removeItem", "secretKey");
         await _js.InvokeVoidAsync("localStorage.removeItem", "role");
         await _js.InvokeVoidAsync("localStorage.removeItem", "fio");
+        await _js.InvokeVoidAsync("localStorage.removeItem", "scanner_cabinet_id");
     }
 }

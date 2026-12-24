@@ -6,6 +6,7 @@
 @using client.Models.DTO
 @inject NavigationManager Nav
 @inject HttpClient Http
+@inject AuthSessionService Session
 
 <PageTitle>Панель администратора — Контроль доступа</PageTitle>
 
@@ -30,7 +31,7 @@
                 <button type="button"
                         class="btn @(ActiveTab == "logs" ? "btn-corp-primary" : "btn-outline-secondary")"
                         @onclick='() => ActiveTab = "logs"'>
-                    Логи проходов (@Logs.Count)
+                    Логи (@Logs.Count)
                 </button>
                 <button type="button"
                         class="btn @(ActiveTab == "users" ? "btn-corp-primary" : "btn-outline-secondary")"
@@ -81,13 +82,17 @@
                                     <td>@log.GroupName</td>
                                     <td>@log.Object</td>
                                     <td>
-                                        @if (log.IsAllowed)
+                                        @if (log.IsAllowed == true)
                                         {
                                             <span class="badge" style="background-color: #00518F;">Доступ разрешен</span>
                                         }
-                                        else
+                                        else if (log.IsAllowed == false)
                                         {
                                             <span class="badge" style="background-color: #CB0000;">Отказ</span>
+                                        }
+                                        else if (log.IsAllowed == null)
+                                        {
+                                            <span class="badge" style="background-color: #808080;">Система</span>
                                         }
                                     </td>
                                     <td class="text-corp-gray">@log.Comment</td>
@@ -136,8 +141,8 @@
                                     <td>
                                         <span class="badge" style="background-color: #838382;">@user.Role</span>
                                     </td>
-                                    <td>@user.GroupName</td>
-                                    <td>@user.BirthDate</td>
+                                    <td>@(String.IsNullOrEmpty(user.GroupName) ? "-": user.GroupName)</td>
+                                    <td>@user.BirthDate.ToString().Split(' ')[0]</td>
                                     <td class="text-corp-gray">@user.Login</td>
                                     <td class="text-end">
                                         <div class="btn-group btn-group-sm">
@@ -175,35 +180,6 @@
         </div>
     </div>
 </div>
-
-<!-- МОДАЛЬНОЕ ОКНО: ПРОСМОТР QR-КОДА ПОЛЬЗОВАТЕЛЯ -->
-@if (SelectedUserForQr != null)
-{
-    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: 360px;">
-            <div class="modal-content border-0 shadow" style="border-radius: 12px;">
-                <div class="modal-header border-0 pb-0">
-                    <h6 class="modal-title fw-bold" style="color: #00518F;">QR-код пропуска</h6>
-                    <button type="button" class="btn-close" @onclick="() => SelectedUserForQr = null"></button>
-                </div>
-                <div class="modal-body text-center p-4">
-                    <p class="fw-semibold mb-1" style="color: #00518F;">@SelectedUserForQr.FullName</p>
-                    <p class="small text-corp-gray mb-3">@SelectedUserForQr.GroupName (ID: #@SelectedUserForQr.Id)</p>
-
-                    <div class="p-2 bg-white rounded-3 d-inline-block mb-3" style="border: 2px solid #00518F;">
-                        <img src="@SelectedUserQrBase64" alt="QR" style="width: 200px; height: 200px;" />
-                    </div>
-
-                    <div class="d-grid">
-                        <button type="button" class="btn btn-corp-primary btn-sm py-2" @onclick="() => SelectedUserForQr = null">
-                            Закрыть
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-}
 
 <!-- МОДАЛЬНОЕ ОКНО: ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ ЗАПИСИ БД -->
 @if (EditingUser != null)
@@ -298,7 +274,7 @@
     private string ActiveTab = "logs";
 
     private string LogSearchQuery = string.Empty;
-    private string LogStatusFilter = "all";
+    private string? LogStatusFilter = "all";
 
     private string UserSearchQuery = string.Empty;
 
@@ -374,15 +350,30 @@
                     foreach (var l in listLogs.OrderByDescending(x => x.DateOfAction))
                     {
                         var user = Users.FirstOrDefault(u => u.Id == l.UserId);
-                        Logs.Add(new AccessLogModel
+                        if (user == null)
+                        {
+                            Logs.Add(new AccessLogModel
+                                {
+                                    Timestamp = l.DateOfAction,
+                                    FullName = "-",
+                                    GroupName = "—",
+                                    Object = string.IsNullOrWhiteSpace(l.CabinetId) ? "—" : l.CabinetId,
+                                    IsAllowed = isAllowedOrNot(l.Action),
+                                    Comment = l.Action ?? "Без примечания"
+                                });
+                        }
+                        else
+                        {
+                            Logs.Add(new AccessLogModel
                         {
                             Timestamp = l.DateOfAction,
                             FullName = user?.FullName ?? $"Пользователь #{l.UserId}",
                             GroupName = user?.GroupName ?? "—",
                             Object = string.IsNullOrWhiteSpace(l.CabinetId) ? "—" : l.CabinetId,
-                            IsAllowed = l.Action != null && l.Action.Contains("успешно", StringComparison.OrdinalIgnoreCase),
+                            IsAllowed = isAllowedOrNot(l.Action),
                             Comment = l.Action ?? "Без примечания"
                         });
+                        }
                     }
                 }
             }
@@ -398,14 +389,31 @@
         }
     }
 
+    private Nullable<bool> isAllowedOrNot(string Action)
+    {
+        Nullable<bool> isAllowed = null;
+        if (Action != null && Action.Contains("успешно", StringComparison.OrdinalIgnoreCase))
+        {
+            isAllowed = true;
+        }
+        else if (Action != null && Action.Contains("заблокирован", StringComparison.OrdinalIgnoreCase))
+        {
+            isAllowed = false;
+        }
+        else
+        {
+            isAllowed = null;
+        }
+        return isAllowed;
+    }
 
     private IEnumerable<AccessLogModel> FilteredLogs => Logs
         .Where(l => string.IsNullOrWhiteSpace(LogSearchQuery) ||
                     l.FullName.Contains(LogSearchQuery, StringComparison.OrdinalIgnoreCase) ||
                     l.GroupName.Contains(LogSearchQuery, StringComparison.OrdinalIgnoreCase))
         .Where(l => LogStatusFilter == "all" ||
-                    (LogStatusFilter == "allowed" && l.IsAllowed) ||
-                    (LogStatusFilter == "denied" && !l.IsAllowed));
+                    (LogStatusFilter == "allowed" && l.IsAllowed == true) ||
+                    (LogStatusFilter == "denied" && !l.IsAllowed == false));
 
     private IEnumerable<AdminUserModel> FilteredUsers => Users
         .Where(u => string.IsNullOrWhiteSpace(UserSearchQuery) ||
@@ -564,8 +572,9 @@
         }
     }
 
-    private void Logout()
+    private async void Logout()
     {
+        await Session.ClearSessionAsync();
         Nav.NavigateTo("/login");
     }
 }

@@ -22,7 +22,7 @@ namespace qrcoded.Services
                 // периодичность в 1ч (ровно в 13:00, 14:00 и т.д) 
                 var now = DateTime.Now;
                 var nextrun = now.Date.AddHours(now.Hour+1);
-                var delay = DateTime.Now.AddMinutes(1) -DateTime.Now;
+                var delay = DateTime.Now.AddHours(1) -DateTime.Now;
 
                 //откладываем выполнение
                 try
@@ -38,7 +38,7 @@ namespace qrcoded.Services
                     var client = _http.CreateClient();
                     client.PostAsync("https://localhost:7156/api/DbUpdate/GetDataFromTables", null, cancToken);
                     
-                    db.Logs.Add(new common.Models.Log { Action = "ОБНОВЛЕНИЕ", DateOfAction = DateTime.Now,
+                    db.Logs.Add(new common.Models.Log { Action = "  Обновление", DateOfAction = DateTime.Now,
                         Description = $"обновление users и objects прошло успешно"
                     });
                 }
