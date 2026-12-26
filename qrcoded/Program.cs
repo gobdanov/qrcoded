@@ -31,8 +31,8 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(
-                        "server=127.0.1.16;port=3306;database=qrcoded;uid=root;pwd=;",
-                        ServerVersion.AutoDetect("server=127.0.1.16;port=3306;database=qrcoded;uid=root;pwd=;")));
+                        "server=127.0.0.1;port=3306;database=qrcoded;uid=root;pwd=;",
+                        ServerVersion.AutoDetect("server=127.0.0.1;port=3306;database=qrcoded;uid=root;pwd=;")));
 
 builder.Services.AddHttpClient();
 builder.Services.AddHostedService<DailyDbUpdateService>();

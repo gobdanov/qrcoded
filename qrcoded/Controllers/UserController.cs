@@ -324,7 +324,12 @@ namespace qrcoded.Controllers
 
             return Ok(new { detail = "Пароль успешно обновлён" });
         }
-
+        /// <summary>
+        /// Установка паролей для пользователей, чье поле пароля пустое.
+        /// </summary>
+        /// <returns>Список состоящий из пользователей и паролей для этих пользователей.</returns>
+        /// <response code="200">Список возвращен.</response>
+        /// <response code="500">Ошибка сервера.</response>
         [HttpPatch]
         [Route("GetPasswordsForNullable")]
         public ActionResult GetPasswordsForNullable()

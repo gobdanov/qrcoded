@@ -130,32 +130,6 @@
 
         try
         {
-
-            /*
-            //реализация генерации токена на сервере
-
-            var response = await Http.PostAsJsonAsync("https://localhost:7156/api/User/GenerateToken", new
-            {
-                UserId = userId.Value,
-                SecretKey = secretKey
-            });
-            if (response.IsSuccessStatusCode)
-            {
-                var result = await response.Content.ReadFromJsonAsync<TokenResponse>();
-                if (!string.IsNullOrEmpty(result?.Token))
-                {
-                    LastUpdated = DateTime.Now;
-                    using var qrGenerator = new QRCodeGenerator();
-                    using var qrCodeData = qrGenerator.CreateQrCode(result.Token, QRCodeGenerator.ECCLevel.Q);
-                    using var qrCode = new PngByteQRCode(qrCodeData);
-
-                    byte[] qrBytes = qrCode.GetGraphic(10, new byte[] { 0, 81, 143 }, new byte[] { 255, 255, 255 });
-                    QrImageBase64 = $"data:image/png;base64,{Convert.ToBase64String(qrBytes)}";
-                }
-            }
-
-             */
-
             //генерация токена
             DateTime now = DateTime.Now;
 
